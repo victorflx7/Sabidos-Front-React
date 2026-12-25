@@ -1,6 +1,9 @@
 // services/Api.js
 // Já funciona! Use localhost:
-export const API_BASE_URL = "https://localhost:7091/api";
+const rawBaseUrl =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5169/api";
+
+export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
 
 // 🔐 Função para validação de login (substitui fetchWithAuth)
 export const validateLogin = async (firebaseUid, email) => {

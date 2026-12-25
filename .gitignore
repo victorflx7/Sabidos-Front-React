@@ -1,5 +1,3 @@
-npm install -g firebase-tools
-# Logs
 logs
 *.log
 npm-debug.log*
@@ -13,7 +11,10 @@ dist
 dist-ssr
 *.local
 
-# Editor directories and files
+.env
+.env.*
+!.env.example
+
 .vscode/*
 !.vscode/extensions.json
 .idea
