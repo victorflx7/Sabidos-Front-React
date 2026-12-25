@@ -4,10 +4,17 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContexts.jsx";
 import { PomodoroApi } from "../../services/PomodoroApi";
 import { EventoApi } from "../../services/EventoApi.js";
+import { demoStorage } from "../../services/demoStorage";
 import Tooltip from "./tooltip.jsx";
 
 export default function Dashboard() {
-  const { backendUser, currentUser } = useAuth();
+  const { backendUser, currentUser, isDemo } = useAuth();
+  const effectiveUid =
+    currentUser?.uid ||
+    backendUser?.firebaseUid ||
+    backendUser?.uid ||
+    (isDemo ? "demo-user" : null);
+
   const [pomodoroStats, setPomodoroStats] = useState({
     totalStudyTime: 0,
     totalSessions: 0,
@@ -15,19 +22,37 @@ export default function Dashboard() {
   });
   const [dashboardStats, setDashboardStats] = useState({
     totalEventos: 0,
-    totalResumos: 17,
-    totalFlashcards: 6,
+    totalResumos: 0,
+    totalFlashcards: 0,
     loading: true,
   });
   const [hoverIndex, setHoverIndex] = useState(null);
 
-  // ✅ Buscar dados reais do Pomodoro
+  // ✅ Buscar dados do Pomodoro (Demo local ou API)
   useEffect(() => {
     const loadPomodoroStats = async () => {
-      if (!currentUser?.uid) return;
+      if (!effectiveUid) {
+        setPomodoroStats((prev) => ({ ...prev, loading: false }));
+        return;
+      }
+
+      if (isDemo) {
+        const state = demoStorage.getState();
+        const sessions = state.pomodoroSessions || [];
+        const totalTime = sessions.reduce(
+          (acc, s) => acc + (s.TempoTrabalho || s.Duration || 0),
+          0
+        );
+        setPomodoroStats({
+          totalStudyTime: totalTime,
+          totalSessions: sessions.length,
+          loading: false,
+        });
+        return;
+      }
 
       try {
-        const totalTime = await PomodoroApi.getTotalTime(currentUser.uid);
+        const totalTime = await PomodoroApi.getTotalTime(effectiveUid);
 
         setPomodoroStats({
           totalStudyTime: totalTime || 0,
@@ -44,43 +69,46 @@ export default function Dashboard() {
     };
 
     loadPomodoroStats();
-  }, [currentUser]);
+  }, [effectiveUid, isDemo]);
 
-  // ✅ Buscar contagem real de eventos - CORRIGIDO
+  // ✅ Buscar contagem de eventos, resumos e flashcards (Demo local ou API)
   useEffect(() => {
     const loadEventosCount = async () => {
-      if (!currentUser?.uid) return;
+      if (!effectiveUid) {
+        setDashboardStats((prev) => ({ ...prev, loading: false }));
+        return;
+      }
+
+      if (isDemo) {
+        const state = demoStorage.getState();
+        setDashboardStats({
+          totalEventos: (state.eventos || []).length,
+          totalResumos: (state.resumos || []).length,
+          totalFlashcards: (state.flashcards || []).length,
+          loading: false,
+        });
+        return;
+      }
 
       try {
-        const response = await EventoApi.getEventosCount(currentUser.uid);
+        const response = await EventoApi.getEventosCount(effectiveUid);
 
-        // ✅ CORREÇÃO: Extrair o valor numérico do response
         let eventosCount = 0;
 
         if (response && typeof response === "object") {
-          // Se a API retornar { success: true, data: 5 }
           if (response.data !== undefined) {
             eventosCount = response.data;
-          }
-          // Se a API retornar { count: 5 }
-          else if (response.count !== undefined) {
+          } else if (response.count !== undefined) {
             eventosCount = response.count;
-          }
-          // Se a API retornar o número diretamente no objeto
-          else {
-            // Tenta encontrar qualquer valor numérico no objeto
+          } else {
             const numericValues = Object.values(response).filter(
               (val) => typeof val === "number"
             );
             eventosCount = numericValues.length > 0 ? numericValues[0] : 0;
           }
-        }
-        // Se for diretamente um número
-        else if (typeof response === "number") {
+        } else if (typeof response === "number") {
           eventosCount = response;
         }
-
-        console.log("✅ Contagem de eventos:", eventosCount);
 
         setDashboardStats((prev) => ({
           ...prev,
@@ -97,7 +125,7 @@ export default function Dashboard() {
     };
 
     loadEventosCount();
-  }, [currentUser]);
+  }, [effectiveUid, isDemo]);
 
   const userName = backendUser?.name?.split(" ")[0] || "Sabido";
 
@@ -139,7 +167,6 @@ export default function Dashboard() {
       <div className="flex flex-col items-center lg:flex-row lg:items-start justify-center gap-12 w-full max-w-6xl">
         {/* MENU DE ACESSO RÁPIDO */}
         <div className="relative w-[300px] h-[300px] flex items-center justify-center mx-auto">
-          {/* esfera central */}
           <div
             className="absolute w-50 h-50 bg-[#3B2868] hover:bg-[#322159] transition-all rounded-full flex items-center justify-center shadow-xl border-4 border-[#7763B3] hover:border-[#5D45A7]"
             style={{ transform: "translateY(-60px)" }}
@@ -151,7 +178,6 @@ export default function Dashboard() {
             />
           </div>
 
-          {/* Esferas menores orbitando */}
           {[
             {
               to: "/Pomodoro",
@@ -233,19 +259,17 @@ export default function Dashboard() {
             {[
               {
                 label: "Notas",
-                value: dashboardStats.totalResumos,
+                value: dashboardStats.loading ? "..." : dashboardStats.totalResumos,
                 icon: "📝",
               },
               {
                 label: "Cards",
-                value: dashboardStats.totalFlashcards,
+                value: dashboardStats.loading ? "..." : dashboardStats.totalFlashcards,
                 icon: "🃏",
               },
               {
                 label: "Eventos",
-                value: dashboardStats.loading
-                  ? "..."
-                  : dashboardStats.totalEventos,
+                value: dashboardStats.loading ? "..." : dashboardStats.totalEventos,
                 icon: "🗓️",
               },
             ].map((item, i) => (

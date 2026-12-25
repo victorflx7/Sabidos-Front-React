@@ -1,15 +1,30 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../context/AuthContexts";
+import { demoStorage } from "../../services/demoStorage";
 import { db } from "../../firebase/FirebaseConfig";
-import { collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  addDoc,
+  query,
+  where,
+  onSnapshot,
+  deleteDoc,
+  doc,
+  updateDoc,
+} from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
 const ResumoPage = () => {
   const [carregando, setCarregando] = useState(true);
-  const { currentUser, backendUser } = useAuth();
+  const { currentUser, backendUser, isDemo } = useAuth();
   const auth = getAuth();
   const user = auth.currentUser;
-  const userId = user?.uid;
+  const userId =
+    user?.uid ||
+    currentUser?.uid ||
+    backendUser?.firebaseUid ||
+    backendUser?.uid ||
+    (isDemo ? "demo-user" : null);
 
   const [resumos, setResumos] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -18,45 +33,60 @@ const ResumoPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Estados do formulário
   const [resumoTitulo, setResumoTitulo] = useState("");
   const [resumoDescricao, setResumoDescricao] = useState("");
   const [editingResumo, setEditingResumo] = useState(null);
   const [selectedResumo, setSelectedResumo] = useState(null);
 
-  // Estados para funcionalidades extras
   const [isListening, setIsListening] = useState(false);
   const [tamanhoFonte, setTamanhoFonte] = useState("base");
   const recognitionRef = useRef(null);
 
-  // 🔄 Carregar resumos do usuário
   useEffect(() => {
-    if (!currentUser?.uid) {
+    if (!userId) {
       setCarregando(false);
       return;
     }
     loadUserResumos();
-  }, [currentUser]);
+  }, [userId, isDemo]);
 
   const loadUserResumos = async () => {
     if (!userId) return;
 
     try {
       setLoading(true);
+
+      if (isDemo) {
+        const state = demoStorage.getState();
+        const mapped = (state.resumos || []).map((r) => ({
+          id: r.id,
+          titulo: r.titulo || "Sem título",
+          descricao: r.descricao || r.conteudo || "",
+          data: r.data || r.atualizadoEm || formatarData(new Date()),
+          createdAt: r.createdAt || new Date().toISOString(),
+        }));
+        setResumos(mapped);
+        setLoading(false);
+        setCarregando(false);
+        return;
+      }
+
       const q = query(collection(db, "resumos"), where("userId", "==", userId));
 
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const loadedResumos = [];
-        querySnapshot.forEach((doc) => {
+        querySnapshot.forEach((docSnap) => {
           loadedResumos.push({
-            id: doc.id,
-            ...doc.data()
+            id: docSnap.id,
+            ...docSnap.data(),
           });
         });
-        // Ordena por data de criação (mais novos primeiro)
-        loadedResumos.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        loadedResumos.sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
         setResumos(loadedResumos);
         setLoading(false);
+        setCarregando(false);
       });
 
       return () => unsubscribe();
@@ -64,13 +94,14 @@ const ResumoPage = () => {
       console.error("Erro ao carregar resumos:", err);
       setError("Falha ao carregar resumos");
       setLoading(false);
+      setCarregando(false);
     }
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
 
-    if (!currentUser?.uid) {
+    if (!userId) {
       setError("Usuário não autenticado");
       return;
     }
@@ -83,12 +114,27 @@ const ResumoPage = () => {
     try {
       setError("");
 
+      if (isDemo) {
+        demoStorage.addResumo({
+          userId,
+          titulo: resumoTitulo,
+          descricao: resumoDescricao,
+          conteudo: resumoDescricao,
+          data: formatarData(new Date()),
+          createdAt: new Date().toISOString(),
+        });
+        await loadUserResumos();
+        setModalVisible(false);
+        resetForm();
+        return;
+      }
+
       await addDoc(collection(db, "resumos"), {
         userId: userId,
         titulo: resumoTitulo,
         descricao: resumoDescricao,
         data: formatarData(new Date()),
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       });
 
       setModalVisible(false);
@@ -108,8 +154,8 @@ const ResumoPage = () => {
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-    
-    if (!currentUser?.uid) {
+
+    if (!userId) {
       setError("Usuário não autenticado");
       return;
     }
@@ -117,11 +163,26 @@ const ResumoPage = () => {
     if (!editingResumo) return;
 
     try {
+      if (isDemo) {
+        demoStorage.updateResumo(editingResumo.id, {
+          titulo: resumoTitulo,
+          descricao: resumoDescricao,
+          conteudo: resumoDescricao,
+          data: formatarData(new Date()),
+          atualizadoEm: new Date().toISOString(),
+        });
+        await loadUserResumos();
+        setEditModalVisible(false);
+        setEditingResumo(null);
+        resetForm();
+        return;
+      }
+
       await updateDoc(doc(db, "resumos", editingResumo.id), {
         titulo: resumoTitulo,
         descricao: resumoDescricao,
         data: formatarData(new Date()),
-        atualizadoEm: new Date().toISOString()
+        atualizadoEm: new Date().toISOString(),
       });
 
       setEditModalVisible(false);
@@ -134,7 +195,7 @@ const ResumoPage = () => {
   };
 
   const handleDeleteResumo = async (resumoId) => {
-    if (!currentUser?.uid) {
+    if (!userId) {
       setError("Usuário não autenticado");
       return;
     }
@@ -144,6 +205,16 @@ const ResumoPage = () => {
     }
 
     try {
+      if (isDemo) {
+        demoStorage.deleteResumo(resumoId);
+        await loadUserResumos();
+        if (selectedResumo?.id === resumoId) {
+          setSelectedResumo(null);
+          setViewModalVisible(false);
+        }
+        return;
+      }
+
       await deleteDoc(doc(db, "resumos", resumoId));
       if (selectedResumo?.id === resumoId) {
         setSelectedResumo(null);
@@ -177,16 +248,6 @@ const ResumoPage = () => {
     return `${dia}/${mes}`;
   };
 
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  };
-
-  // Reconhecimento de voz
   useEffect(() => {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -266,10 +327,7 @@ const ResumoPage = () => {
   return (
     <div className="min-h-screen text-white p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
-        {/* Container principal com mesma altura */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8 min-h-[600px]">
-
-          {/* Editor - Área maior */}
           <section className="lg:col-span-2 bg-[#292535] rounded-xl p-6 md:p-8 shadow-2xl border border-[#423E51] flex flex-col h-full">
             <h2 className="text-2xl font-bold text-[#FBCA4E] mb-6 pb-3 border-b border-gray-600">
               {editingResumo ? "Editar Resumo" : "Novo Resumo"}
@@ -279,7 +337,6 @@ const ResumoPage = () => {
               className="flex-1 flex flex-col"
             >
               <div className="space-y-6 flex-1">
-                {/* Título */}
                 <div>
                   <input
                     type="text"
@@ -296,7 +353,6 @@ const ResumoPage = () => {
                   </div>
                 </div>
 
-                {/* Descrição - Área bem maior */}
                 <div className="flex-1">
                   <textarea
                     className="w-full h-full bg-[#1D1B2A] border-2 border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-[#FBCA4E] focus:ring-2 focus:ring-[#FBCA4E] focus:ring-opacity-30 transition-all resize-none min-h-[300px] text-base leading-relaxed"
@@ -307,7 +363,6 @@ const ResumoPage = () => {
                   />
                 </div>
 
-                {/* Live Text from Speech Recognition */}
                 {isListening && (
                   <div className="p-4 bg-[#423E51] rounded-lg">
                     <strong className="text-white text-sm font-semibold">
@@ -321,7 +376,6 @@ const ResumoPage = () => {
                 )}
               </div>
 
-              {/* Actions - Fica na parte inferior */}
               <div className="flex flex-col sm:flex-row gap-4 justify-end items-center mt-6 pt-6 border-t border-gray-600">
                 <button
                   type="button"
@@ -356,7 +410,6 @@ const ResumoPage = () => {
               </div>
             </form>
 
-            {/* DICAS - Mantida no editor */}
             <div className="mt-6 p-4 bg-[#1a1a2e] rounded-lg border-l-4 border-[#3085AA]">
               <h4 className="text-[#3085AA] font-semibold mb-2">
                 💡 Dicas para bons resumos
@@ -381,7 +434,7 @@ const ResumoPage = () => {
               </ul>
             </div>
           </section>
-          {/* Sidebar - Lista de Resumos (Estilo Agenda) */}
+
           <aside className="lg:col-span-1 bg-[#292535] rounded-xl p-6 shadow-2xl border border-[#423E51] flex flex-col h-full">
             <div className="flex justify-between items-center mb-6 pb-3 border-b-2 border-[#FBCA4E]">
               <h3 className="text-xl font-semibold text-[#FBCA4E] m-0">
@@ -391,7 +444,7 @@ const ResumoPage = () => {
                 {resumos.length} {resumos.length === 1 ? "resumo" : "resumos"}
               </span>
             </div>
-            
+
             {error && (
               <div className="mb-4 p-3 bg-red-500/20 border border-red-500 rounded-lg text-red-300 text-sm">
                 {error}
@@ -476,11 +529,9 @@ const ResumoPage = () => {
         </div>
       </div>
 
-      {/* MODAL DE VISUALIZAÇÃO APENAS */}
       {viewModalVisible && selectedResumo && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
           <div className="bg-[#292535] rounded-lg max-w-4xl w-full max-h-[80vh] overflow-hidden border border-[#423E51]">
-            {/* Cabeçalho do Modal */}
             <div className="flex justify-between items-center p-6 border-b border-gray-600">
               <h3 className="text-xl font-bold text-[#FBCA4E]">
                 {selectedResumo.titulo}
@@ -503,7 +554,6 @@ const ResumoPage = () => {
               </div>
             </div>
 
-            {/* Conteúdo do Resumo */}
             <div className="p-6 h-[400px]">
               <div
                 className={`bg-[#1D1B2A] rounded-xl p-6 whitespace-pre-wrap break-words leading-relaxed ${getClasseTamanhoFonte()} overflow-y-auto h-full`}
@@ -512,9 +562,7 @@ const ResumoPage = () => {
               </div>
             </div>
 
-            {/* Rodapé com Botões */}
             <div className="flex justify-between items-center p-6 border-t border-gray-600">
-              {/* Botão de Tamanho de Fonte */}
               <button
                 onClick={alternarTamanhoFonte}
                 className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors flex items-center space-x-2"
@@ -527,7 +575,6 @@ const ResumoPage = () => {
                 <span>Tamanho</span>
               </button>
 
-              {/* Botões Copiar e Editar */}
               <div className="flex space-x-3">
                 <button
                   onClick={copiarTexto}

@@ -1,12 +1,17 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../context/AuthContexts";
 import { PomodoroApi } from "../../services/PomodoroApi";
+import { demoStorage } from "../../services/demoStorage";
 import { FaPlay, FaPause, FaStop, FaCode } from "react-icons/fa";
 
 const ProgressoCircular = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, backendUser, isDemo } = useAuth();
+  const effectiveUid =
+    currentUser?.uid ||
+    backendUser?.firebaseUid ||
+    backendUser?.uid ||
+    (isDemo ? "demo-user" : null);
 
-  // Estados do timer
   const [tempo, setTempo] = useState(0);
   const [tempoMaximo, setTempoMaximo] = useState(0);
   const [ativo, setAtivo] = useState(false);
@@ -14,181 +19,158 @@ const ProgressoCircular = () => {
   const [entrada, setEntrada] = useState(25);
   const [modoDescanso, setModoDescanso] = useState(false);
 
-  // Estados dos ciclos
   const [ciclos, setCiclos] = useState(3);
   const [cicloAtual, setCicloAtual] = useState(0);
   const [tempoDescansoCurto, setTempoDescansoCurto] = useState(5);
   const [tempoDescansoLongo, setTempoDescansoLongo] = useState(15);
 
-  // Estatísticas
   const [temposTrabalho, setTemposTrabalho] = useState([]);
   const [temposDescanso, setTemposDescanso] = useState([]);
 
-  // Estado para modo desenvolvedor
   const [modoDesenvolvedor, setModoDesenvolvedor] = useState(false);
 
-  // Refs para áudio
   const audioFoco = useRef(null);
   const audioDescanso = useRef(null);
   const audioLongo = useRef(null);
   const audioFim = useRef(null);
 
-  // Carregar estatísticas do usuário
-  useEffect(() => {}, [currentUser]);
+  useEffect(() => {
+    let intervalo = null;
 
-useEffect(() => {
-  let intervalo = null;
-
-  if (ativo && !pausado && tempo > 0) {
-    intervalo = setInterval(() => {
-      setTempo((t) => t - 1);
-    }, 1000);
-  } else if (tempo === 0 && ativo && !pausado) {
-    if (!modoDescanso) {
-      // ✅ Fim do tempo de trabalho - APENAS ATUALIZA ESTADO
-      console.log("⏰ Tempo de trabalho terminou");
-      const novosTemposTrabalho = [...temposTrabalho, tempoMaximo];
-      setTemposTrabalho(novosTemposTrabalho);
-      
-      iniciarDescanso();
-    } else {
-      console.log("⏰ Tempo de descanso terminou");
-      const novosTemposDescanso = [...temposDescanso, tempoMaximo];
-      setTemposDescanso(novosTemposDescanso);
-
-      if (cicloAtual < ciclos - 1) {
-        // ✅ Continua para próximo ciclo - NÃO SALVA AINDA
-        iniciarFoco();
-        setCicloAtual(cicloAtual + 1);
+    if (ativo && !pausado && tempo > 0) {
+      intervalo = setInterval(() => {
+        setTempo((t) => t - 1);
+      }, 1000);
+    } else if (tempo === 0 && ativo && !pausado) {
+      if (!modoDescanso) {
+        const novosTemposTrabalho = [...temposTrabalho, tempoMaximo];
+        setTemposTrabalho(novosTemposTrabalho);
+        iniciarDescanso();
       } else {
-        const eDescansoLongo = tempoMaximo === (tempoDescansoLongo || 0) * 60;
+        const novosTemposDescanso = [...temposDescanso, tempoMaximo];
+        setTemposDescanso(novosTemposDescanso);
 
-        if (!eDescansoLongo) {
-          console.log("🚀 Iniciando descanso longo...");
-          iniciarDescansoLongo();
+        if (cicloAtual < ciclos - 1) {
+          iniciarFoco();
+          setCicloAtual(cicloAtual + 1);
         } else {
-          console.log("🎉 Sessão completa! Salvando e resetando...");
-          audioFim.current?.play();
-          
-          // ✅ SALVA APENAS AQUI NO FINAL DA SESSÃO COMPLETA
-          salvarDadosPomodoro();
-          resetar();
+          const eDescansoLongo = tempoMaximo === (tempoDescansoLongo || 0) * 60;
+
+          if (!eDescansoLongo) {
+            iniciarDescansoLongo();
+          } else {
+            audioFim.current?.play();
+            salvarDadosPomodoro();
+            resetar();
+          }
         }
       }
     }
-  }
 
-  return () => clearInterval(intervalo);
-}, [
-  ativo,
-  pausado,
-  tempo,
-  cicloAtual,
-  ciclos,
-  modoDescanso,
-  tempoMaximo,
-  temposTrabalho,
-  temposDescanso,
-  tempoDescansoLongo,
-]);
-  // 🔧 NOVA FUNÇÃO: Criar sessão de teste para desenvolvedor
-  // No arquivo index.jsx, na função criarSessaoTeste:
+    return () => clearInterval(intervalo);
+  }, [
+    ativo,
+    pausado,
+    tempo,
+    cicloAtual,
+    ciclos,
+    modoDescanso,
+    tempoMaximo,
+    temposTrabalho,
+    temposDescanso,
+    tempoDescansoLongo,
+  ]);
 
-const criarSessaoTeste = async () => {
-  if (!currentUser?.uid) {
-    console.error("Usuário não autenticado");
-    return;
-  }
-
-  try {
-    console.log("🛠️ Criando sessão de teste para desenvolvedor...");
-
-    // Simula uma sessão completa de pomodoro com dados realistas
-    const tempoTrabalhoTeste = (entrada || 25) * 60; // em segundos
-    const tempoDescansoTeste = (tempoDescansoCurto || 5) * 60;
-    const tempoDescansoLongoTeste = (tempoDescansoLongo || 15) * 60;
-
-    // Calcula duração total simulando uma sessão completa
-    const duracaoTotal = 
-      (tempoTrabalhoTeste * ciclos) + 
-      (tempoDescansoTeste * (ciclos - 1)) + 
-      tempoDescansoLongoTeste;
-
-    const pomodoroData = {
-      Ciclos: ciclos,
-      Duration: duracaoTotal,
-      TempoTrabalho: tempoTrabalhoTeste,
-      TempoDescanso: tempoDescansoTeste,
-    };
-
-    const result = await PomodoroApi.createPomodoro(
-      pomodoroData,
-      currentUser.uid
-    );
-
-    if (result.success) {
-      console.log("✅ Sessão de teste criada com sucesso!", result.data);
-      
-      // Atualiza as estatísticas visuais
-      const temposTrabalhoTeste = Array(ciclos).fill(tempoTrabalhoTeste);
-      const temposDescansoTeste = Array(ciclos - 1).fill(tempoDescansoTeste);
-      
-      setTemposTrabalho(temposTrabalhoTeste);
-      setTemposDescanso(temposDescansoTeste);
-      
-      // ✅ CORREÇÃO: Mensagem de sucesso sem erro no console
-      setTimeout(() => {
-        alert(`✅ Sessão de teste criada com sucesso!\n\n` +
-              `Ciclos: ${ciclos}\n` +
-              `Duração total: ${Math.round(duracaoTotal / 60)} minutos\n` +
-              `Tempo de trabalho: ${entrada} min/ciclo\n` +
-              `Tempo de descanso: ${tempoDescansoCurto} min`);
-      }, 100);
-    } else {
-      console.error("❌ Erro ao criar sessão de teste:", result);
-      // ✅ CORREÇÃO: Mensagem de erro sem alerta vermelho
-      setTimeout(() => {
-        alert("❌ Erro ao criar sessão de teste. Verifique o console.");
-      }, 100);
-    }
-  } catch (error) {
-    console.error("❌ Erro ao criar sessão de teste:", error);
-    // ✅ CORREÇÃO: Mensagem de erro sem alerta vermelho
-    setTimeout(() => {
-      alert("❌ Erro ao criar sessão de teste. Verifique o console.");
-    }, 100);
-  }
-};
-
-  // 🔧 NOVA FUNÇÃO: Teste rápido (apenas 1 ciclo)
-  const testeRapido = async () => {
-    if (!currentUser?.uid) {
+  const criarSessaoTeste = async () => {
+    if (!effectiveUid) {
       console.error("Usuário não autenticado");
       return;
     }
 
     try {
-      console.log("⚡ Criando teste rápido...");
+      const tempoTrabalhoTeste = (entrada || 25) * 60;
+      const tempoDescansoTeste = (tempoDescansoCurto || 5) * 60;
+      const tempoDescansoLongoTeste = (tempoDescansoLongo || 15) * 60;
+
+      const duracaoTotal =
+        tempoTrabalhoTeste * ciclos +
+        tempoDescansoTeste * (ciclos - 1) +
+        tempoDescansoLongoTeste;
 
       const pomodoroData = {
-        Ciclos: 1,
-        Duration: 1500, // 25 minutos em segundos
-        TempoTrabalho: 1500, // 25 minutos
-        TempoDescanso: 300, // 5 minutos
+        Ciclos: ciclos,
+        Duration: duracaoTotal,
+        TempoTrabalho: tempoTrabalhoTeste,
+        TempoDescanso: tempoDescansoTeste,
       };
 
-      const result = await PomodoroApi.createPomodoro(
-        pomodoroData,
-        currentUser.uid
-      );
+      if (isDemo) {
+        demoStorage.addPomodoroSession(pomodoroData);
+        setTemposTrabalho(Array(ciclos).fill(tempoTrabalhoTeste));
+        setTemposDescanso(Array(Math.max(0, ciclos - 1)).fill(tempoDescansoTeste));
+        setTimeout(() => {
+          alert(
+            `✅ Sessão de teste salva localmente!\n\nCiclos: ${ciclos}\nDuração total: ${Math.round(
+              duracaoTotal / 60
+            )} minutos`
+          );
+        }, 100);
+        return;
+      }
+
+      const result = await PomodoroApi.createPomodoro(pomodoroData, effectiveUid);
 
       if (result.success) {
-        console.log("✅ Teste rápido criado com sucesso!", result.data);
-        
-        // Atualiza estatísticas visuais
+        setTemposTrabalho(Array(ciclos).fill(tempoTrabalhoTeste));
+        setTemposDescanso(Array(ciclos - 1).fill(tempoDescansoTeste));
+
+        setTimeout(() => {
+          alert(
+            `✅ Sessão de teste criada com sucesso!\n\nCiclos: ${ciclos}\nDuração total: ${Math.round(
+              duracaoTotal / 60
+            )} minutos\nTempo de trabalho: ${entrada} min/ciclo\nTempo de descanso: ${tempoDescansoCurto} min`
+          );
+        }, 100);
+      } else {
+        setTimeout(() => {
+          alert("❌ Erro ao criar sessão de teste. Verifique o console.");
+        }, 100);
+      }
+    } catch (error) {
+      console.error("❌ Erro ao criar sessão de teste:", error);
+      setTimeout(() => {
+        alert("❌ Erro ao criar sessão de teste. Verifique o console.");
+      }, 100);
+    }
+  };
+
+  const testeRapido = async () => {
+    if (!effectiveUid) {
+      console.error("Usuário não autenticado");
+      return;
+    }
+
+    try {
+      const pomodoroData = {
+        Ciclos: 1,
+        Duration: 1500,
+        TempoTrabalho: 1500,
+        TempoDescanso: 300,
+      };
+
+      if (isDemo) {
+        demoStorage.addPomodoroSession(pomodoroData);
         setTemposTrabalho([1500]);
         setTemposDescanso([]);
-        
+        alert("✅ Teste rápido salvo localmente!\n1 ciclo de 25 minutos");
+        return;
+      }
+
+      const result = await PomodoroApi.createPomodoro(pomodoroData, effectiveUid);
+
+      if (result.success) {
+        setTemposTrabalho([1500]);
+        setTemposDescanso([]);
         alert("✅ Teste rápido criado com sucesso!\n1 ciclo de 25 minutos");
       }
     } catch (error) {
@@ -197,11 +179,8 @@ const criarSessaoTeste = async () => {
   };
 
   const iniciarNovaSessao = () => {
-    // 1. Limpa a contagem da sessão anterior
     setTemposTrabalho([]);
     setTemposDescanso([]);
-
-    // 2. Inicia o primeiro foco
     iniciarFoco();
   };
 
@@ -222,14 +201,13 @@ const criarSessaoTeste = async () => {
     setTempoMaximo(segundos);
     setModoDescanso(true);
   };
+
   const iniciarDescansoLongo = async () => {
-    console.log("🛌 Iniciando descanso longo...");
     audioLongo.current?.play();
     const segundos = (tempoDescansoLongo || 0) * 60;
     setTempo(segundos);
     setTempoMaximo(segundos);
     setModoDescanso(true);
-    
   };
 
   const resetar = () => {
@@ -252,62 +230,58 @@ const criarSessaoTeste = async () => {
   const formatarTempoParaExibicao = (segundos) => {
     const horas = Math.floor(segundos / 3600);
     const minutos = Math.floor((segundos % 3600) / 60);
-
-    if (horas > 0) {
-      return `${horas}h ${minutos}m`;
-    }
+    if (horas > 0) return `${horas}h ${minutos}m`;
     return `${minutos}m`;
   };
 
   const salvarDadosPomodoro = async () => {
-    if (!currentUser?.uid) {
+    if (!effectiveUid) {
       console.log("❌ Usuário não autenticado, não foi possível salvar");
       return;
     }
 
     try {
-      const tempoTotalTrabalho = temposTrabalho.reduce((acc, curr) => acc + curr, 0);
-      const tempoTotalDescanso = temposDescanso.reduce((acc, curr) => acc + curr, 0);
+      const tempoTotalTrabalho = temposTrabalho.reduce(
+        (acc, curr) => acc + curr,
+        0
+      );
+      const tempoTotalDescanso = temposDescanso.reduce(
+        (acc, curr) => acc + curr,
+        0
+      );
       const duration = tempoTotalTrabalho + tempoTotalDescanso;
 
-      // ✅ VALIDAÇÃO: Só salva se tiver tempo de trabalho
-      if (tempoTotalTrabalho === 0) {
-        console.log("❌ Nenhum tempo de trabalho para salvar");
-        return;
-      }
+      if (tempoTotalTrabalho === 0) return;
 
       const pomodoroData = {
         Ciclos: ciclos,
-        Duration: duration, // ✅ DURAÇÃO TOTAL CORRETA
-        TempoTrabalho: (entrada || 0) * 60, // Tempo configurado por ciclo
-        TempoDescanso: (tempoDescansoCurto || 0) * 60, // Tempo configurado por descanso
+        Duration: duration,
+        TempoTrabalho: (entrada || 0) * 60,
+        TempoDescanso: (tempoDescansoCurto || 0) * 60,
       };
 
-      console.log("💾 Salvando sessão completa:", {
-        ciclosCompletos: temposTrabalho.length,
-        tempoTotalTrabalho: formatarTempoParaExibicao(tempoTotalTrabalho),
-        tempoTotalDescanso: formatarTempoParaExibicao(tempoTotalDescanso),
-        durationTotal: formatarTempoParaExibicao(duration),
-        dadosEnviados: pomodoroData
-      });
+      if (isDemo) {
+        const saved = demoStorage.addPomodoroSession(pomodoroData);
+        setTimeout(() => {
+          alert(
+            `✅ Sessão completa salva localmente!\n\nCiclos: ${temposTrabalho.length}/${ciclos}\nTempo total: ${formatarTempoParaExibicao(
+              duration
+            )}\nID: ${saved.id}`
+          );
+        }, 500);
+        return;
+      }
 
-      const result = await PomodoroApi.createPomodoro(
-        pomodoroData,
-        currentUser.uid
-      );
+      const result = await PomodoroApi.createPomodoro(pomodoroData, effectiveUid);
 
       if (result && result.id) {
-        console.log("✅ Sessão completa salva com sucesso! ID:", result.id);
-        
-        // ✅ FEEDBACK VISUAL
         setTimeout(() => {
-          alert(`✅ Sessão completa salva!\n\n` +
-                `Ciclos: ${temposTrabalho.length}/${ciclos}\n` +
-                `Tempo total: ${formatarTempoParaExibicao(duration)}\n` +
-                `ID: ${result.id}`);
+          alert(
+            `✅ Sessão completa salva!\n\nCiclos: ${temposTrabalho.length}/${ciclos}\nTempo total: ${formatarTempoParaExibicao(
+              duration
+            )}\nID: ${result.id}`
+          );
         }, 500);
-      } else {
-        console.error("❌ Erro ao salvar sessão:", result);
       }
     } catch (error) {
       console.error("❌ Erro ao salvar sessão:", error);
@@ -333,11 +307,8 @@ const criarSessaoTeste = async () => {
       "w-10 h-10 rounded-lg flex items-center justify-center text-[1.2rem] transition-all duration-300 ease-in-out border-2";
 
     for (let i = 0; i < ciclos; i++) {
-      // Um trabalho está completo se for de um ciclo anterior,
-      // OU se for do ciclo atual E já estivermos no modo descanso.
       const isTrabalhoCompleto =
         i < cicloAtual || (i === cicloAtual && modoDescanso);
-
       const isTrabalhoAtivo = !modoDescanso && i === cicloAtual;
       let trabalhoClass = "";
 
@@ -361,7 +332,6 @@ const criarSessaoTeste = async () => {
       );
 
       if (i < ciclos - 1) {
-        // Box de Descanso Curto (Não mudei nada aqui)
         const isDescansoCompleto = i < cicloAtual;
         const isDescansoAtivo = modoDescanso && i === cicloAtual;
         let descansoClass = "";
@@ -385,21 +355,10 @@ const criarSessaoTeste = async () => {
           </div>
         );
       } else {
-        // Box de Descanso Longo
-
-        // --- LINHA CORRIGIDA 2 ---
-        // O descanso longo está ativo se estivermos em modo descanso
-        // E no último ciclo (ex: ciclo 2 de 3 ciclos).
         const isDescansoLongoAtivo = modoDescanso && cicloAtual === ciclos - 1;
-
-        let descansoLongoClass = "";
-
-        if (isDescansoLongoAtivo) {
-          descansoLongoClass =
-            "bg-gradient-to-tr from-[#FFA000] to-[#ffb733] border-[#FFA000] text-white scale-110 shadow-[0_0_15px_rgba(255,160,0,0.5)]";
-        } else {
-          descansoLongoClass = "bg-[#292535] border-[#7763B3]";
-        }
+        const descansoLongoClass = isDescansoLongoAtivo
+          ? "bg-gradient-to-tr from-[#FFA000] to-[#ffb733] border-[#FFA000] text-white scale-110 shadow-[0_0_15px_rgba(255,160,0,0.5)]"
+          : "bg-[#292535] border-[#7763B3]";
 
         items.push(
           <div
@@ -419,7 +378,6 @@ const criarSessaoTeste = async () => {
 
   return (
     <div className="flex flex-col items-center min-h-[80vh] gap-8 py-12 px-3">
-      {/* 🔧 BOTÃO PARA MODO DESENVOLVEDOR */}
       <div className="absolute top-4 right-4">
         <button
           onClick={() => setModoDesenvolvedor(!modoDesenvolvedor)}
@@ -431,13 +389,12 @@ const criarSessaoTeste = async () => {
         </button>
       </div>
 
-      {/* 🔧 PAINEL DE DESENVOLVEDOR */}
       {modoDesenvolvedor && (
         <div className="fixed top-20 right-4 bg-gray-800 border border-gray-600 rounded-lg p-4 shadow-lg z-50 max-w-xs">
           <h3 className="text-white font-bold mb-3 flex items-center gap-2">
             <FaCode /> Modo Desenvolvedor
           </h3>
-          
+
           <div className="space-y-2">
             <button
               onClick={criarSessaoTeste}
@@ -445,14 +402,14 @@ const criarSessaoTeste = async () => {
             >
               🧪 Criar Sessão Teste
             </button>
-            
+
             <button
               onClick={testeRapido}
               className="w-full px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-sm"
             >
               ⚡ Teste Rápido (1 ciclo)
             </button>
-            
+
             <button
               onClick={() => {
                 setTemposTrabalho([]);
@@ -463,11 +420,14 @@ const criarSessaoTeste = async () => {
             >
               🔄 Resetar Estatísticas
             </button>
-            
+
             <div className="text-xs text-gray-300 mt-2 p-2 bg-gray-700 rounded">
-              <strong>Debug Info:</strong><br />
-              Ciclo: {cicloAtual + 1}/{ciclos}<br />
-              Trabalho: {temposTrabalho.length} sessões<br />
+              <strong>Debug Info:</strong>
+              <br />
+              Ciclo: {cicloAtual + 1}/{ciclos}
+              <br />
+              Trabalho: {temposTrabalho.length} sessões
+              <br />
               Descanso: {temposDescanso.length} sessões
             </div>
           </div>
@@ -476,285 +436,153 @@ const criarSessaoTeste = async () => {
 
       {/* Configurações */}
       <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 items-center gap-4 mb-4 md:flex-row md:flex-wrap md:justify-center">
-        {/* Bloco de Foco*/}
         <div className="flex w-40 flex-col items-center rounded-[10px] bg-gradient-to-tr from-[#292535] to-[#3B2868] p-2.5 shadow-lg shadow-black/30">
           <label className="text-center text-sm font-bold text-white mb-2">
             Trabalho Focado
           </label>
-
-          {/* Wrapper do Input + Botões (agora com Flexbox) */}
           <div className="flex items-center gap-1.5">
-            {/* Botão de Diminuir (-) */}
             <button
               type="button"
               onClick={() => !ativo && setEntrada((e) => Math.max(1, e - 1))}
               disabled={ativo}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-[#7763B3] text-white transition-colors hover:bg-[#9a89c7] disabled:opacity-50"
             >
-              {/* SVG de Menos (-) */}
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M20 12H4"
-                />
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
               </svg>
             </button>
-
             <input
               type="text"
               value={`${entrada}:00`}
-              // O onChange que extrai o número (ex: "25" de "25:00")
               onChange={(e) => setEntrada(parseInt(e.target.value, 10) || 1)}
               disabled={ativo}
               className="w-16 rounded-md border-2 border-[#7763B3] bg-[#1a1a2e] py-1 text-center font-bold text-white disabled:opacity-60 disabled:cursor-not-allowed"
             />
-
-            {/* Botão de Aumentar (+) */}
             <button
               type="button"
               onClick={() => !ativo && setEntrada((e) => Math.min(60, e + 1))}
               disabled={ativo}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-[#7763B3] text-white transition-colors hover:bg-[#9a89c7] disabled:opacity-50"
             >
-              {/* SVG de Mais (+) */}
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4v16m8-8H4"
-                />
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
               </svg>
             </button>
           </div>
         </div>
-        {/* Bloco de Ciclos*/}
+
         <div className="flex w-40 flex-col items-center rounded-[10px] bg-gradient-to-tr from-[#292535] to-[#3B2868] p-2.5 shadow-lg shadow-black/30">
           <label className="text-center text-sm font-bold text-white mb-2">
             Nº de Ciclos
           </label>
-
-          {/* Wrapper do Input + Botões */}
           <div className="flex items-center gap-2">
-            {/* Botão de Diminuir (-) */}
             <button
               type="button"
-              // Limite mínimo de 1
               onClick={() => !ativo && setCiclos((c) => Math.max(1, c - 1))}
               disabled={ativo}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-[#7763B3] text-white transition-colors hover:bg-[#9a89c7] disabled:opacity-50"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M20 12H4"
-                />
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
               </svg>
             </button>
-
             <input
               type="text"
-              value={ciclos} // Mostra o número puro (ex: 3)
+              value={ciclos}
               onChange={(e) => setCiclos(parseInt(e.target.value, 10) || 1)}
               disabled={ativo}
               className="w-16 rounded-md border-2 border-[#7763B3] bg-[#1a1a2e] p-1 text-center font-bold text-white disabled:opacity-60 disabled:cursor-not-allowed"
             />
-
-            {/* Botão de Aumentar (+) */}
             <button
               type="button"
-              // Limite máximo de 10
               onClick={() => !ativo && setCiclos((c) => Math.min(10, c + 1))}
               disabled={ativo}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-[#7763B3] text-white transition-colors hover:bg-[#9a89c7] disabled:opacity-50"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4v16m8-8H4"
-                />
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
               </svg>
             </button>
           </div>
         </div>
-        {/* Bloco de Descanso Curto*/}
+
         <div className="flex w-40 flex-col items-center rounded-[10px] bg-gradient-to-tr from-[#292535] to-[#3B2868] p-2.5 shadow-lg shadow-black/30">
           <label className="text-center text-sm font-bold text-white mb-2">
             Descanso Curto
           </label>
-
-          {/* Wrapper do Input + Botões */}
           <div className="flex items-center gap-2">
-            {/* Botão de Diminuir (-) */}
             <button
               type="button"
-              // Limite mínimo de 1 (ou 0 se preferir)
               onClick={() =>
                 !ativo && setTempoDescansoCurto((c) => Math.max(1, c - 1))
               }
               disabled={ativo}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-[#7763B3] text-white transition-colors hover:bg-[#9a89c7] disabled:opacity-50"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M20 12H4"
-                />
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
               </svg>
             </button>
-
             <input
               type="text"
-              value={`${tempoDescansoCurto}:00`} // Formata o valor
+              value={`${tempoDescansoCurto}:00`}
               onChange={(e) =>
                 setTempoDescansoCurto(parseInt(e.target.value, 10) || 1)
               }
               disabled={ativo}
               className="w-16 rounded-md border-2 border-[#7763B3] bg-[#1a1a2e] p-1 text-center font-bold text-white disabled:opacity-60 disabled:cursor-not-allowed"
             />
-
-            {/* Botão de Aumentar (+) */}
             <button
               type="button"
-              // Limite máximo de 10 (baseado no seu 'max' anterior)
               onClick={() =>
                 !ativo && setTempoDescansoCurto((c) => Math.min(10, c + 1))
               }
               disabled={ativo}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-[#7763B3] text-white transition-colors hover:bg-[#9a89c7] disabled:opacity-50"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4v16m8-8H4"
-                />
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
               </svg>
             </button>
           </div>
         </div>
 
-        {/* Bloco de "Descanso Longo" */}
         <div className="flex w-40 flex-col items-center rounded-[10px] bg-gradient-to-tr from-[#292535] to-[#3B2868] p-2.5 shadow-lg shadow-black/30">
           <label className="text-center text-sm font-bold text-white mb-2">
             Descanso Longo
           </label>
-
-          {/* Wrapper do Input + Botões */}
           <div className="flex items-center gap-2">
-            {/* Botão de Diminuir (-) */}
             <button
               type="button"
-              // Limite mínimo de 1 (baseado no seu 'min' anterior)
               onClick={() =>
                 !ativo && setTempoDescansoLongo((c) => Math.max(1, c - 1))
               }
               disabled={ativo}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-[#7763B3] text-white transition-colors hover:bg-[#9a89c7] disabled:opacity-50"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M20 12H4"
-                />
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
               </svg>
             </button>
-
-            {/* Input (agora no meio) */}
             <input
               type="text"
-              value={`${tempoDescansoLongo}:00`} // Formata o valor
+              value={`${tempoDescansoLongo}:00`}
               onChange={(e) =>
                 setTempoDescansoLongo(parseInt(e.target.value, 10) || 1)
               }
               disabled={ativo}
               className="w-16 rounded-md border-2 border-[#7763B3] bg-[#1a1a2e] p-1 text-center font-bold text-white disabled:opacity-60 disabled:cursor-not-allowed"
             />
-
-            {/* Botão de Aumentar (+) */}
             <button
               type="button"
-              // Limite máximo de 30 (baseado no seu 'max' anterior)
               onClick={() =>
                 !ativo && setTempoDescansoLongo((c) => Math.min(30, c + 1))
               }
               disabled={ativo}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-[#7763B3] text-white transition-colors hover:bg-[#9a89c7] disabled:opacity-50"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4v16m8-8H4"
-                />
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
               </svg>
             </button>
           </div>
@@ -770,15 +598,10 @@ const criarSessaoTeste = async () => {
         </p>
       </div>
 
-      {/* Timer */}
       <div className="flex flex-col items-center gap-6">
         <audio ref={audioFoco} src="/sounds/pomodoro/foco.mp3" preload="auto" />
         <audio ref={audioDescanso} src="/sounds/pomodoro/descanso-curto.mp3" preload="auto" />
-        <audio
-          ref={audioLongo}
-          src="/sounds/pomodoro/descanso-longo.mp3"
-          preload="auto"
-        />
+        <audio ref={audioLongo} src="/sounds/pomodoro/descanso-longo.mp3" preload="auto" />
         <audio ref={audioFim} src="/sounds/pomodoro/fim.mp3" preload="auto" />
 
         <div className="relative">
@@ -809,13 +632,11 @@ const criarSessaoTeste = async () => {
                 y="25"
                 textAnchor="middle"
               >
-                {
-                  modoDescanso
-                    ? cicloAtual === ciclos - 1 // É modo descanso, mas qual?
-                      ? "🛌" // É o último ciclo = Descanso Longo
-                      : "😌" // Não é o último ciclo = Descanso Curto
-                    : "🍅" // Não é modo descanso = Foco
-                }
+                {modoDescanso
+                  ? cicloAtual === ciclos - 1
+                    ? "🛌"
+                    : "😌"
+                  : "🍅"}
               </text>
             </g>
           </svg>
@@ -835,16 +656,7 @@ const criarSessaoTeste = async () => {
                 onClick={() => setPausado(!pausado)}
                 className={`${baseButtonClass} bg-gradient-to-tr from-[#1E90FF] to-[#4AA8FF]`}
               >
-                {pausado ? (
-                  <>
-                    {" "}
-                    <FaPlay />{" "}
-                  </>
-                ) : (
-                  <>
-                    <FaPause />
-                  </>
-                )}
+                {pausado ? <FaPlay /> : <FaPause />}
               </button>
               <button
                 onClick={resetar}
@@ -857,12 +669,10 @@ const criarSessaoTeste = async () => {
         </div>
       </div>
 
-      {/* Ciclos */}
       <div className="flex flex-wrap justify-center gap-2 max-w-[500px]">
         {renderizarCiclos()}
       </div>
 
-      {/* Estatísticas */}
       <div className="flex gap-5 mt-6">
         <div className="flex flex-col items-center gap-4 mb-4 md:flex-row">
           <div className="w-[200px] bg-gradient-to-tr from-[#292535] to-[#3B2868] rounded-[10px] px-6 py-4 text-center shadow-lg shadow-black/30 md:w-auto">

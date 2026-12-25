@@ -1,11 +1,11 @@
 // pages/Login.jsx
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { 
-  signInWithEmailAndPassword, 
-  getAuth, 
+import {
+  signInWithEmailAndPassword,
+  getAuth,
   GoogleAuthProvider,
-  signInWithPopup 
+  signInWithPopup,
 } from "firebase/auth";
 import { useAuth } from "../../context/AuthContexts";
 
@@ -15,7 +15,7 @@ const Login = () => {
   const [erro, setErro] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { backendUser, loginError } = useAuth();
+  const { backendUser, loginError, enterDemoMode } = useAuth();
 
   // ✅ REDIRECIONAMENTO AUTOMÁTICO
   useEffect(() => {
@@ -86,9 +86,10 @@ const Login = () => {
       </nav>
 
       <main className="flex flex-col items-center mt-8 w-full max-w-md">
-
-        
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full px-6">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4 w-full px-6"
+        >
           <input
             type="email"
             placeholder="E-mail"
@@ -130,15 +131,14 @@ const Login = () => {
           </span>
         </p>
 
-        
-          {/* Separador */}
+        {/* Separador */}
         <div className="flex items-center w-full px-6 mt-4">
-            <div className="flex-grow border-t border-gray-600"></div>
-            <span className="flex-shrink mx-4 text-gray-500">ou</span>
-            <div className="flex-grow border-t border-gray-600"></div>
+          <div className="flex-grow border-t border-gray-600"></div>
+          <span className="flex-shrink mx-4 text-gray-500">ou</span>
+          <div className="flex-grow border-t border-gray-600"></div>
         </div>
 
-          {/* Botão de Login com Google */}
+        {/* Botão de Login com Google */}
         <button
           onClick={handleGoogleLogin}
           className="flex items-center justify-center gap-2 w-[90%] mt-6 border border-gray-400 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all"
@@ -149,6 +149,13 @@ const Login = () => {
             className="w-5 h-5"
           />
           <span>Entrar com Google</span>
+        </button>
+        <button
+          type="button"
+          onClick={enterDemoMode}
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl border border-[#FBCB4E]/40 bg-[#FBCB4E]/10 text-sm font-semibold text-[#FBCB4E] transition-colors hover:bg-[#FBCB4E]/20"
+        >
+          Entrar no modo demo (dados locais)
         </button>
       </main>
     </div>

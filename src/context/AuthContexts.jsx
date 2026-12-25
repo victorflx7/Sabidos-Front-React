@@ -3,123 +3,107 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../firebase/FirebaseConfig";
 import { validateLogin, syncUserToBackend } from "../services/Api";
+import { demoStorage, isDemoActive, setDemoActive } from "../services/demoStorage";
 
-// -------------------------------------------------------------
-// 1. Definição do Contexto
-// -------------------------------------------------------------
 const AuthContext = createContext({
   currentUser: null,
-  backendUser: null, // Dados do SQL
+  backendUser: null,
+  isDemo: false,
   loading: true,
   loginError: null,
   logout: () => {},
   revalidate: () => {},
+  enterDemoMode: () => {},
+  exitDemoMode: () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
 
-// -------------------------------------------------------------
-// 2. Provedor de Autenticação
-// -------------------------------------------------------------
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
-  const [backendUser, setBackendUser] = useState(null); // Usuário no SQL
+  const [backendUser, setBackendUser] = useState(null);
+  const [isDemo, setIsDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loginError, setLoginError] = useState(null);
 
-  // --------------------------------------------------
-  // Funções Auxiliares (Para evitar repetição de código)
-  // --------------------------------------------------
+  const applyDemoSession = () => {
+    const demoUser = demoStorage.getState().user;
+    setDemoActive(true);
+    setBackendUser(demoUser);
+    setIsDemo(true);
+    setLoginError(null);
+    localStorage.setItem("userAuthenticated", "true");
+    localStorage.setItem("userData", JSON.stringify(demoUser));
+  };
 
-  /**
-   * Limpa o estado local e força o logout do Firebase.
-   * @param {string} message - Mensagem de erro.
-   */
+  const enterDemoMode = () => {
+    applyDemoSession();
+    setLoading(false);
+  };
+
+  const exitDemoMode = () => {
+    setDemoActive(false);
+    setIsDemo(false);
+    setBackendUser(null);
+    localStorage.removeItem("userAuthenticated");
+    localStorage.removeItem("userData");
+  };
+
   const handleAuthFailure = async (message) => {
     setLoginError(message);
     setBackendUser(null);
     localStorage.removeItem("userAuthenticated");
     localStorage.removeItem("userData");
-    // Desloga do Firebase (que acionará o onAuthStateChanged(null) limpando o estado final)
-    await signOut(auth); 
+    await signOut(auth);
   };
-    
-  /**
-   * Tenta sincronizar (cadastrar) o usuário no backend e trata a falha.
-   * @param {object} user - Objeto user do Firebase.
-   */
+
   const syncUserAndHandleFailure = async (user) => {
     try {
-      // Tenta cadastrar o usuário no backend (endpoint /sync)
-      const syncResult = await syncUserToBackend(user); 
-      
-      // Se a sincronização for bem-sucedida
+      const syncResult = await syncUserToBackend(user);
       if (syncResult && syncResult.user) {
         setBackendUser(syncResult.user);
         localStorage.setItem("userAuthenticated", "true");
         localStorage.setItem("userData", JSON.stringify(syncResult.user));
-        console.log("✅ Usuário sincronizado e autenticado com sucesso!");
       } else {
-         throw new Error("Sincronização falhou sem retornar dados do usuário.");
+        throw new Error("Sincronização falhou sem retornar dados do usuário.");
       }
-
     } catch (syncError) {
-      // Falha na sincronização: Desloga e exibe o erro
-      console.error("❌ Falha crítica na sincronização/cadastro:", syncError);
       handleAuthFailure(syncError.message);
-    }
-  }
-
-  // --------------------------------------------------
-  // 🔐 Função principal de validação/sincronização
-  // --------------------------------------------------
-
-  /**
-   * Valida o usuário no backend e, se não existir, tenta sincronizá-lo.
-   * @param {object} user - Objeto user do Firebase.
-   */
-  const validateUserInBackend = async (user) => {
-    try {
-      setLoginError(null);
-      
-      // 1. Tenta validar se o usuário JÁ existe
-      const result = await validateLogin(user.uid, user.email);
-      
-      if (result.success) {
-        // ✅ Usuário encontrado e validado
-        setBackendUser(result.user);
-        localStorage.setItem("userAuthenticated", "true");
-        localStorage.setItem("userData", JSON.stringify(result.user));
-        console.log("✅ Usuário validado no backend com sucesso");
-      } else {
-        // ⚠️ Usuário não encontrado no SQL, TENTA SINCRONIZAR
-        console.log("Usuário não encontrado no SQL. Tentando sincronizar...");
-        await syncUserAndHandleFailure(user); 
-      }
-
-    } catch (error) {
-      // ❌ Erro de Rede ou da API durante a validação
-      console.error("❌ Erro de rede ou validação no backend:", error);
-      handleAuthFailure(error.message); // Desloga se houver erro de rede/servidor
     }
   };
 
+  const validateUserInBackend = async (user) => {
+    try {
+      setLoginError(null);
+      const result = await validateLogin(user.uid, user.email);
+      if (result.success) {
+        setBackendUser(result.user);
+        localStorage.setItem("userAuthenticated", "true");
+        localStorage.setItem("userData", JSON.stringify(result.user));
+      } else {
+        await syncUserAndHandleFailure(user);
+      }
+    } catch (error) {
+      handleAuthFailure(error.message);
+    }
+  };
 
-  // --------------------------------------------------
-  // Efeito principal: Escutando o estado do Firebase
-  // --------------------------------------------------
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
       setLoginError(null);
 
+      if (isDemoActive()) {
+        applyDemoSession();
+        setLoading(false);
+        return;
+      }
+
       if (user) {
-        // Usuário autenticado no Firebase - iniciar fluxo de validação/sincronização
         await validateUserInBackend(user);
       } else {
-        // Logout - limpar tudo
         setBackendUser(null);
-        setLoginError(null);
+        setIsDemo(false);
         localStorage.removeItem("userAuthenticated");
         localStorage.removeItem("userData");
       }
@@ -130,28 +114,28 @@ export const AuthProvider = ({ children }) => {
     return unsubscribe;
   }, []);
 
-  // --------------------------------------------------
-  // Valor do Contexto
-  // --------------------------------------------------
   const value = {
     currentUser,
-    backendUser, // Dados do SQL
+    backendUser,
+    isDemo,
     loading,
     loginError,
+    enterDemoMode,
+    exitDemoMode,
     logout: async () => {
       try {
+        exitDemoMode();
         await signOut(auth);
-        console.log("Logout bem-sucedido.");
       } catch (error) {
         console.error("Erro durante o logout:", error);
       }
     },
-    // 🔁 Função para forçar revalidação
     revalidate: async () => {
+      if (isDemoActive()) return;
       if (currentUser) {
         await validateUserInBackend(currentUser);
       }
-    }
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

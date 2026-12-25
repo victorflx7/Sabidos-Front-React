@@ -1,15 +1,30 @@
 // pages/Flashcards/FlashcardsPage.jsx
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContexts";
+import { demoStorage } from "../../services/demoStorage";
 import { db } from "../../firebase/FirebaseConfig";
-import { collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  addDoc,
+  query,
+  where,
+  onSnapshot,
+  deleteDoc,
+  doc,
+  updateDoc,
+} from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
 const FlashcardsPage = () => {
-  const { currentUser, backendUser } = useAuth();
+  const { currentUser, backendUser, isDemo } = useAuth();
   const auth = getAuth();
   const user = auth.currentUser;
-  const userId = user?.uid;
+  const userId =
+    user?.uid ||
+    currentUser?.uid ||
+    backendUser?.firebaseUid ||
+    backendUser?.uid ||
+    (isDemo ? "demo-user" : null);
 
   const [flashcards, setFlashcards] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -17,41 +32,58 @@ const FlashcardsPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Estados do formulário
   const [flashcardTitle, setFlashcardTitle] = useState("");
   const [flashcardFront, setFlashcardFront] = useState("");
   const [flashcardBack, setFlashcardBack] = useState("");
   const [editingFlashcard, setEditingFlashcard] = useState(null);
 
-  // Estados para visualização
   const [flippedCards, setFlippedCards] = useState(new Set());
   const [viewMode, setViewMode] = useState("grid");
   const [selectedFlashcard, setSelectedFlashcard] = useState(null);
 
-  // 🔄 Carregar flashcards do usuário
   useEffect(() => {
     if (userId) {
       loadUserFlashcards();
     }
-  }, [userId]);
+  }, [userId, isDemo]);
 
   const loadUserFlashcards = async () => {
     if (!userId) return;
 
     try {
       setLoading(true);
-      const q = query(collection(db, "flashcards"), where("userId", "==", userId));
+
+      if (isDemo) {
+        const state = demoStorage.getState();
+        const mapped = (state.flashcards || []).map((c) => ({
+          id: c.id,
+          titulo: c.titulo || c.frente || "Flashcard",
+          frente: c.frente || "",
+          verso: c.verso || "",
+          data: c.data || formatarData(new Date()),
+          createdAt: c.createdAt || new Date().toISOString(),
+        }));
+        setFlashcards(mapped);
+        setLoading(false);
+        return;
+      }
+
+      const q = query(
+        collection(db, "flashcards"),
+        where("userId", "==", userId)
+      );
 
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const loadedCards = [];
-        querySnapshot.forEach((doc) => {
+        querySnapshot.forEach((docSnap) => {
           loadedCards.push({
-            id: doc.id,
-            ...doc.data()
+            id: docSnap.id,
+            ...docSnap.data(),
           });
         });
-        // Ordena por data de criação (mais novos primeiro)
-        loadedCards.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        loadedCards.sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
         setFlashcards(loadedCards);
         setLoading(false);
       });
@@ -80,13 +112,28 @@ const FlashcardsPage = () => {
     try {
       setError("");
 
+      if (isDemo) {
+        demoStorage.addFlashcard({
+          userId,
+          titulo: flashcardTitle,
+          frente: flashcardFront,
+          verso: flashcardBack,
+          data: formatarData(new Date()),
+          createdAt: new Date().toISOString(),
+        });
+        await loadUserFlashcards();
+        setModalVisible(false);
+        resetForm();
+        return;
+      }
+
       await addDoc(collection(db, "flashcards"), {
         userId: userId,
         titulo: flashcardTitle,
         frente: flashcardFront,
         verso: flashcardBack,
         data: formatarData(new Date()),
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       });
 
       setModalVisible(false);
@@ -107,16 +154,41 @@ const FlashcardsPage = () => {
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-    
+
     if (!userId || !editingFlashcard) return;
 
     try {
+      if (isDemo) {
+        const state = demoStorage.getState();
+        const updated = (state.flashcards || []).map((c) =>
+          c.id === editingFlashcard.id
+            ? {
+                ...c,
+                titulo: flashcardTitle,
+                frente: flashcardFront,
+                verso: flashcardBack,
+                data: formatarData(new Date()),
+                atualizadoEm: new Date().toISOString(),
+              }
+            : c
+        );
+        localStorage.setItem(
+          "sabidos_demo_state_v1",
+          JSON.stringify({ ...state, flashcards: updated })
+        );
+        await loadUserFlashcards();
+        setEditModalVisible(false);
+        setEditingFlashcard(null);
+        resetForm();
+        return;
+      }
+
       await updateDoc(doc(db, "flashcards", editingFlashcard.id), {
         titulo: flashcardTitle,
         frente: flashcardFront,
         verso: flashcardBack,
         data: formatarData(new Date()),
-        atualizadoEm: new Date().toISOString()
+        atualizadoEm: new Date().toISOString(),
       });
 
       setEditModalVisible(false);
@@ -129,11 +201,24 @@ const FlashcardsPage = () => {
   };
 
   const handleDeleteFlashcard = async (flashcardId) => {
-    if (!userId || !window.confirm("Tem certeza que deseja excluir este flashcard?")) {
+    if (
+      !userId ||
+      !window.confirm("Tem certeza que deseja excluir este flashcard?")
+    ) {
       return;
     }
 
     try {
+      if (isDemo) {
+        demoStorage.deleteFlashcard(flashcardId);
+        await loadUserFlashcards();
+        if (selectedFlashcard?.id === flashcardId) {
+          setSelectedFlashcard(null);
+          setViewMode("grid");
+        }
+        return;
+      }
+
       await deleteDoc(doc(db, "flashcards", flashcardId));
       if (selectedFlashcard?.id === flashcardId) {
         setSelectedFlashcard(null);
@@ -182,8 +267,8 @@ const FlashcardsPage = () => {
   };
 
   const formatarData = (date) => {
-    const dia = date.getDate().toString().padStart(2, '0');
-    const mes = (date.getMonth() + 1).toString().padStart(2, '0');
+    const dia = date.getDate().toString().padStart(2, "0");
+    const mes = (date.getMonth() + 1).toString().padStart(2, "0");
     return `${dia}/${mes}`;
   };
 
@@ -198,10 +283,7 @@ const FlashcardsPage = () => {
 
   return (
     <div className="flex justify-center items-center min-h-screen w-full">
-
       <main className="flex flex-col lg:flex-row justify-center items-start p-4 lg:p-8 gap-8 w-full max-w-7xl mx-auto">
-
-
         {/* EDITOR DE FLASHCARDS */}
         <div className="w-full max-w-sm sm:max-w-md lg:w-[480px] bg-[#292535] rounded-2xl shadow-xl overflow-hidden p-6">
           <div className="flex justify-between items-center mb-6 pb-2 border-b-2 border-[#FBCB4E]">
@@ -279,7 +361,6 @@ const FlashcardsPage = () => {
             </button>
           </form>
 
-          {/* DICAS */}
           <div className="mt-6 p-4 bg-[#1a1a2e] rounded-lg border-l-4 border-[#3085AA]">
             <h4 className="text-[#3085AA] font-semibold mb-2">💡 Dicas</h4>
             <ul className="text-xs text-gray-400 space-y-1">
