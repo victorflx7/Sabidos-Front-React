@@ -1,5 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import {
+  FileText,
+  MapPin,
+  RefreshCw,
+  PenLine,
+  ArrowRight,
+} from "lucide-react";
+import BrandLogo from "../../components/BrandLogo/BrandLogo";
 
 export default function LandingPage() {
   return (
@@ -10,30 +18,18 @@ export default function LandingPage() {
       <div className="pointer-events-none absolute bottom-10 right-1/4 h-[360px] w-[360px] rounded-full bg-[#FF5E62]/15 blur-[110px]" />
 
       {/* NAVBAR */}
-      <header className="relative z-20 w-full border-b border-white/10 bg-[#0D0A1E]/75 backdrop-blur-md">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-6">
-          {/* Logo + texto alinhados no centro vertical */}
-          <Link to="/" className="flex items-center gap-3 shrink-0">
-            <img
-              src="/sabidos_logo_maior.svg"
-              alt="Sabidos²"
-              className="h-14 w-14 object-contain shrink-0 -translate-y-1"
-            />
-            <span className="inline-flex items-center text-2xl font-normal tracking-tight leading-none select-none">
-              <span className="bg-clip-text text-transparent bg-[linear-gradient(90deg,#A34A57_0%,#85617D_24%,#2B88A9_54%,#435782_76%,#9A576A_92%,#7E5875_100%)]">
-                SabidoS
-              </span>
-              <sup className="text-[0.55em] leading-none text-[#E8D568] ml-0.5 -top-[0.35em]">
-                2
-              </sup>
-            </span>
+      <header className="relative z-20 w-full bg-transparent">
+        <div className="flex h-[72px] w-full items-center justify-between px-6 lg:px-10">
+          {/* Logo + texto alinhados à esquerda */}
+          <Link to="/" className="shrink-0">
+            <BrandLogo size="lg" />
           </Link>
 
-          {/* Ações direita */}
+          {/* Ações à direita */}
           <div className="flex items-center gap-3">
             <Link
               to="/login"
-              className="rounded-full border border-white/25 px-5 py-2 text-sm font-semibold text-white hover:bg-white/10 transition-all"
+              className="rounded-full border border-white/20 bg-white/[0.03] px-5 py-2 text-sm font-semibold text-white hover:bg-white/10 transition-all"
             >
               Entrar
             </Link>
@@ -41,7 +37,7 @@ export default function LandingPage() {
             {/* Começar Grátis com fundo sólido visível + borda gradiente */}
             <Link
               to="/cadastro"
-              className="hidden sm:inline-flex rounded-full p-[2.5px] bg-gradient-to-r from-[#FF5E62] via-[#9B5DE5] to-[#00B8F4] transition-all hover:brightness-110"
+              className="hidden sm:inline-flex rounded-full p-[2px] bg-gradient-to-r from-[#FF5E62] via-[#9B5DE5] to-[#00B8F4] transition-all hover:brightness-110"
             >
               <span className="rounded-full bg-[#241D42] hover:bg-[#2F2656] px-5 py-2 text-sm font-semibold text-white transition-colors">
                 Começar Grátis
@@ -110,22 +106,23 @@ export default function LandingPage() {
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF5E62] via-[#9B5DE5] to-[#00B4D8] py-4 px-8 text-lg font-bold text-white shadow-lg transition-transform duration-200 group-hover:scale-[1.01] active:scale-[0.99]"
                 >
                   <span className="font-semibold">Começar</span>
-                  <span
+                  <ArrowRight
                     aria-hidden="true"
-                    className="transition-transform group-hover:translate-x-1"
-                  >
-                    →
-                  </span>
+                    className="h-5 w-5 transition-transform group-hover:translate-x-1"
+                  />
                 </Link>
               </div>
             </div>
 
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FBCB4E] underline underline-offset-4 hover:text-yellow-300 transition-colors"
-            >
-              <span>Já tem uma conta? Entre!</span>
-            </Link>
+            <p className="text-sm text-gray-400">
+              Já possui uma conta?{" "}
+              <Link
+                to="/login"
+                className="font-semibold text-[#FBCB4E] hover:text-yellow-300 underline-offset-4 hover:underline transition-colors"
+              >
+                Entrar
+              </Link>
+            </p>
           </div>
         </div>
 
@@ -201,14 +198,18 @@ export default function LandingPage() {
                       transform="rotate(-90)"
                     />
                     <text
-                      className="fill-white font-bold text-[16px]"
-                      y="-10"
+                      className="fill-white font-bold text-[18px]"
+                      y="2"
                       textAnchor="middle"
                     >
                       25:00
                     </text>
-                    <text className="text-[26px]" y="24" textAnchor="middle">
-                      🍅
+                    <text
+                      className="fill-white/75 font-medium text-[9px] tracking-[0.18em]"
+                      y="19"
+                      textAnchor="middle"
+                    >
+                      FOCO
                     </text>
                   </g>
                 </svg>
@@ -232,11 +233,13 @@ export default function LandingPage() {
                       Revisão de Cálculo
                     </p>
                     <div className="mt-1 space-y-1">
-                      <p className="text-[10px] text-blue-200 bg-blue-500/20 px-2 py-0.5 rounded truncate">
-                        📝 Cap. 4 e exercícios
+                      <p className="flex items-center gap-1.5 text-[10px] text-blue-200 bg-blue-500/20 px-2 py-0.5 rounded truncate">
+                        <FileText className="h-3 w-3 shrink-0" />
+                        <span className="truncate">Cap. 4 e exercícios</span>
                       </p>
-                      <p className="text-[10px] text-emerald-200 bg-green-500/20 px-2 py-0.5 rounded truncate">
-                        📍 Biblioteca
+                      <p className="flex items-center gap-1.5 text-[10px] text-emerald-200 bg-green-500/20 px-2 py-0.5 rounded truncate">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        <span className="truncate">Biblioteca</span>
                       </p>
                     </div>
                   </div>
@@ -276,8 +279,9 @@ export default function LandingPage() {
                     Qual a fórmula para encontrar as raízes de uma equação do 2º
                     grau?
                   </p>
-                  <span className="text-[10px] font-medium text-blue-400">
-                    🔄 Verso
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-blue-400">
+                    <RefreshCw className="h-3 w-3" />
+                    Verso
                   </span>
                 </div>
 
@@ -293,8 +297,9 @@ export default function LandingPage() {
                   <p className="text-[11px] text-gray-300 line-clamp-2">
                     O que é repetição espaçada e por que ela melhora a retenção?
                   </p>
-                  <span className="text-[10px] font-medium text-blue-400">
-                    🔄 Verso
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-blue-400">
+                    <RefreshCw className="h-3 w-3" />
+                    Verso
                   </span>
                 </div>
               </div>
@@ -303,8 +308,8 @@ export default function LandingPage() {
 
           {/* Legenda abaixo do card */}
           <div className="mt-5 flex items-center gap-3 text-left max-w-sm">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-lg">
-              ✏️
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-[#FBCB4E]">
+              <PenLine className="h-5 w-5" />
             </div>
             <div>
               <p className="text-sm font-semibold text-white">

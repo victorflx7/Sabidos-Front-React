@@ -12,7 +12,7 @@
   --color-red: #D6343B;
   --color-blue: #1499E2;
   --color-yellow: #f4cf63;
-  --color-background: #1a1a2e;
+  --color-background: #0A0819;
   --color-box: #423E51;
   --background-image-main-gradient: linear-gradient(to right, #D6343B, #1499E2);
 
@@ -55,17 +55,17 @@
 /* Estilos globais */
 @layer base {
   * { box-sizing: border-box; }
-  
+
   body {
     margin: 0;
     padding: 0;
     font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
     line-height: 1.5;
     font-weight: 400;
-    background-color: #171621;
+    background-color: #0A0819;
     color: var(--text-primary);
     min-height: 100vh;
-    transition: all 0.3s ease;
+    transition: background-color 0.3s ease, color 0.3s ease;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -73,12 +73,151 @@
   }
 
   body.light {
-    background-color: #f5f5f5;
+    background-color: #F4F2FA;
+    color: #1E1B2E;
   }
 
   body.dark {
-    background-color: #1A1A2E;
+    background-color: #0A0819;
+    color: #EAEAEA;
   }
+}
+
+/* ================================
+   MODO CLARO GLOBAL (SabidoS²)
+   ================================ */
+body.light [class*="bg-[#0A0819]"],
+body.light [class*="bg-[#0D0A1E]"] {
+  background-color: #F4F2FA !important;
+}
+
+body.light [class*="bg-[#292535]"],
+body.light [class*="bg-[#211D31]"],
+body.light [class*="bg-[#1A162C]"],
+body.light [class*="bg-[#1D1B2A]"],
+body.light [class*="bg-[#120E24]"] {
+  background-color: #FFFFFF !important;
+}
+
+body.light [class*="bg-[#1A1A2E]"],
+body.light [class*="bg-[#1a1a2e]"],
+body.light [class*="bg-[#2A2438]"],
+body.light [class*="bg-[#423E51]"] {
+  background-color: #F1EDF9 !important;
+}
+
+body.light [class*="bg-gradient-to-br"][class*="from-[#292535]"],
+body.light [class*="bg-gradient-to-tr"][class*="from-[#292535]"] {
+  background-image: linear-gradient(135deg, #FFFFFF 0%, #F3EFFA 100%) !important;
+}
+
+body.light [class*="bg-[#3B2868]"] {
+  background-color: #EAE2FA !important;
+}
+
+/* Mantém botão "Começar Grátis" com contraste no modo claro */
+body.light .bg-\[\#241D42\] {
+  background-color: #FFFFFF !important;
+  color: #1E1B2E !important;
+}
+
+/* Textos principais e secundários (preserva texto branco dentro de botões coloridos/gradientes) */
+body.light .text-white:not([class*="from-"]):not([class*="bg-red-"]):not([class*="bg-green-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]),
+body.light [class*="text-white/90"] {
+  color: #1E1B2E !important;
+}
+
+body.light .bg-gradient-to-r.text-white,
+body.light .bg-gradient-to-tr.text-white,
+body.light .bg-gradient-to-br.text-white,
+body.light .bg-gradient-to-r .text-white,
+body.light button.bg-red-500,
+body.light button.bg-green-500,
+body.light button.bg-blue-500,
+body.light button.bg-purple-600 {
+  color: #FFFFFF !important;
+}
+
+body.light .text-gray-200,
+body.light .text-gray-300,
+body.light [class*="text-gray-300/"],
+body.light [class*="text-[#EAEAEA]"] {
+  color: #3D3654 !important;
+}
+
+body.light .text-gray-400,
+body.light .text-gray-500,
+body.light [class*="text-[#AFAFAF]"] {
+  color: #6B6285 !important;
+}
+
+/* Amarelo de destaque com melhor contraste em fundo claro */
+body.light [class*="text-[#FBCB4E]"],
+body.light [class*="text-[#FBCA4E]"] {
+  color: #B45309 !important;
+}
+
+body.light [class*="bg-[#FBCB4E]"].text-\[\#0A0819\],
+body.light [class*="bg-[#FBCB4E]"].text-\[\#292535\],
+body.light [class*="bg-[#FBCA4E]"].text-\[\#1D1B2A\] {
+  color: #1E1B2E !important;
+}
+
+/* Bordas suaves no modo claro */
+body.light [class*="border-white/"],
+body.light [class*="border-[#7763B3]/"],
+body.light [class*="border-[#423E51]"],
+body.light [class*="border-gray-600"] {
+  border-color: rgba(119, 99, 179, 0.22) !important;
+}
+
+body.light input,
+body.light textarea,
+body.light select {
+  color: #1E1B2E;
+}
+
+body.light input::placeholder,
+body.light textarea::placeholder {
+  color: #8A81A3;
+}
+
+body.light .scrollbar-custom::-webkit-scrollbar-track {
+  background: #ECE8F5;
+}
+
+body.light .scrollbar-custom::-webkit-scrollbar-thumb {
+  background: #C4B8DF;
+}
+
+/* Flip 3D real para Flashcards */
+.flip-scene {
+  perspective: 900px;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: flex-start;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
 }
 
 /* Custom utilities */
@@ -88,7 +227,7 @@
     background-size: 400% 400%;
     animation: moveBackground 6s ease infinite;
   }
-  
+
   .border-3 { border-width: 3px; }
 }
 
