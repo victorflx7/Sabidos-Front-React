@@ -1,5 +1,6 @@
 // pages/Flashcards/FlashcardsPage.jsx
 import React, { useState, useEffect } from "react";
+import { RefreshCw, Pencil, Trash2, Layers, Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContexts";
 import { demoStorage } from "../../services/demoStorage";
 import { db } from "../../firebase/FirebaseConfig";
@@ -40,6 +41,7 @@ const FlashcardsPage = () => {
   const [flippedCards, setFlippedCards] = useState(new Set());
   const [viewMode, setViewMode] = useState("grid");
   const [selectedFlashcard, setSelectedFlashcard] = useState(null);
+  const [busca, setBusca] = useState("");
 
   useEffect(() => {
     if (userId) {
@@ -282,21 +284,21 @@ const FlashcardsPage = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen w-full">
-      <main className="flex flex-col lg:flex-row justify-center items-start p-4 lg:p-8 gap-8 w-full max-w-7xl mx-auto">
+    <div className="flex justify-center items-center min-h-[calc(100vh-72px)] lg:h-[calc(100vh-72px)] lg:overflow-hidden w-full bg-[#0A0819]">
+      <main className="flex flex-col lg:flex-row justify-center items-stretch h-full p-3 sm:p-4 lg:p-5 gap-5 w-full max-w-7xl mx-auto">
         {/* EDITOR DE FLASHCARDS */}
-        <div className="w-full max-w-sm sm:max-w-md lg:w-[480px] bg-[#292535] rounded-2xl shadow-xl overflow-hidden p-6">
-          <div className="flex justify-between items-center mb-6 pb-2 border-b-2 border-[#FBCB4E]">
-            <h3 className="text-xl font-semibold text-[#FBCB4E] m-0">
+        <div className="w-full max-w-sm sm:max-w-md lg:w-[400px] shrink-0 mx-auto lg:mx-0 bg-[#292535] border border-[#7763B3]/25 rounded-3xl shadow-xl overflow-hidden p-5 flex flex-col">
+          <div className="flex justify-between items-center mb-3 pb-2 border-b-2 border-[#FBCB4E] shrink-0">
+            <h3 className="text-lg font-semibold text-[#FBCB4E] m-0">
               {editingFlashcard ? "Editar Flashcard" : "Criar Flashcard"}
             </h3>
           </div>
 
-          <form className="flex flex-col gap-4">
+          <form className="flex flex-col gap-3 flex-1 min-h-0">
             <div>
               <label
                 htmlFor="flashcard-title"
-                className="text-base font-semibold text-[#FBCB4E] text-left block mb-2"
+                className="text-sm font-semibold text-[#FBCB4E] text-left block mb-1"
               >
                 Título *
               </label>
@@ -306,11 +308,11 @@ const FlashcardsPage = () => {
                 value={flashcardTitle}
                 onChange={(e) => setFlashcardTitle(e.target.value)}
                 required
-                className="w-full p-3 rounded-lg border-2 border-gray-600 bg-[#1a1a2e] text-white text-base transition-all duration-300 focus:outline-none focus:border-[#FBCB4E] focus:ring-4 focus:ring-[#FBCB4E]/20"
+                className="w-full px-3 py-2 rounded-lg border-2 border-gray-600 bg-[#1a1a2e] text-white text-sm transition-all duration-300 focus:outline-none focus:border-[#FBCB4E] focus:ring-4 focus:ring-[#FBCB4E]/20"
                 placeholder="Ex: Fórmula de Bhaskara"
                 maxLength={50}
               />
-              <div className="text-right text-xs text-gray-400 mt-1">
+              <div className="text-right text-[11px] text-gray-400 mt-0.5">
                 {flashcardTitle.length}/50
               </div>
             </div>
@@ -318,7 +320,7 @@ const FlashcardsPage = () => {
             <div>
               <label
                 htmlFor="flashcard-front"
-                className="text-base font-semibold text-[#FBCB4E] text-left block mb-2"
+                className="text-sm font-semibold text-[#FBCB4E] text-left block mb-1"
               >
                 Frente *
               </label>
@@ -327,8 +329,8 @@ const FlashcardsPage = () => {
                 value={flashcardFront}
                 onChange={(e) => setFlashcardFront(e.target.value)}
                 required
-                rows="4"
-                className="w-full p-3 rounded-lg border-2 border-gray-600 bg-[#1a1a2e] text-white text-base transition-all duration-300 focus:outline-none focus:border-[#FBCB4E] focus:ring-4 focus:ring-[#FBCB4E]/20 resize-none"
+                rows="3"
+                className="w-full px-3 py-2 rounded-lg border-2 border-gray-600 bg-[#1a1a2e] text-white text-sm transition-all duration-300 focus:outline-none focus:border-[#FBCB4E] focus:ring-4 focus:ring-[#FBCB4E]/20 resize-none"
                 placeholder="Pergunta ou conceito..."
               />
             </div>
@@ -336,7 +338,7 @@ const FlashcardsPage = () => {
             <div>
               <label
                 htmlFor="flashcard-back"
-                className="text-base font-semibold text-[#FBCB4E] text-left block mb-2"
+                className="text-sm font-semibold text-[#FBCB4E] text-left block mb-1"
               >
                 Verso *
               </label>
@@ -345,8 +347,8 @@ const FlashcardsPage = () => {
                 value={flashcardBack}
                 onChange={(e) => setFlashcardBack(e.target.value)}
                 required
-                rows="4"
-                className="w-full p-3 rounded-lg border-2 border-gray-600 bg-[#1a1a2e] text-white text-base transition-all duration-300 focus:outline-none focus:border-[#FBCB4E] focus:ring-4 focus:ring-[#FBCB4E]/20 resize-none"
+                rows="3"
+                className="w-full px-3 py-2 rounded-lg border-2 border-gray-600 bg-[#1a1a2e] text-white text-sm transition-all duration-300 focus:outline-none focus:border-[#FBCB4E] focus:ring-4 focus:ring-[#FBCB4E]/20 resize-none"
                 placeholder="Resposta ou explicação..."
               />
             </div>
@@ -355,38 +357,49 @@ const FlashcardsPage = () => {
               type="button"
               onClick={() => setModalVisible(true)}
               disabled={!flashcardTitle || !flashcardFront || !flashcardBack}
-              className="w-full p-3 rounded-lg border-none bg-[#FBCB4E] text-[#292535] text-base font-semibold cursor-pointer transition-all duration-300 hover:bg-[#ffd86e] disabled:bg-gray-500 disabled:cursor-not-allowed mt-4"
+              className="w-full py-2.5 rounded-lg border-none bg-[#FBCB4E] text-[#292535] text-sm font-semibold cursor-pointer transition-all duration-300 hover:bg-[#ffd86e] disabled:bg-gray-500 disabled:cursor-not-allowed mt-auto"
             >
               {editingFlashcard ? "Atualizar" : "Criar"} Flashcard
             </button>
           </form>
 
-          <div className="mt-6 p-4 bg-[#1a1a2e] rounded-lg border-l-4 border-[#3085AA]">
-            <h4 className="text-[#3085AA] font-semibold mb-2">💡 Dicas</h4>
-            <ul className="text-xs text-gray-400 space-y-1">
-              <li>• Use perguntas objetivas na frente</li>
-              <li>• Respostas claras no verso</li>
-              <li>• Revise regularmente</li>
-            </ul>
+          <div className="mt-3 p-2.5 bg-[#1a1a2e] rounded-lg border-l-4 border-[#3085AA] shrink-0">
+            <p className="text-[11px] text-gray-400">
+              <strong className="text-[#3085AA]">Dica:</strong> Perguntas objetivas na frente, respostas claras no verso.
+            </p>
           </div>
         </div>
 
         {/* LISTA DE FLASHCARDS */}
-        <div className="flex-1 w-full max-w-sm sm:max-w-md lg:max-w-none p-6 rounded-2xl bg-[#292535] shadow-xl max-h-[600px] overflow-y-auto">
-          <div className="flex justify-between items-center mb-6 pb-2 border-b-2 border-[#FBCB4E]">
-            <h3 className="text-xl font-semibold text-[#FBCB4E] m-0">
+        <div className="flex-1 w-full max-w-sm sm:max-w-md lg:max-w-none mx-auto lg:mx-0 p-5 rounded-3xl border border-[#7763B3]/25 bg-[#292535] shadow-xl flex flex-col min-h-0 overflow-hidden">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-4 pb-2 border-b-2 border-[#FBCB4E] shrink-0">
+            <h3 className="text-lg font-semibold text-[#FBCB4E] m-0">
               Meus Flashcards
             </h3>
-            <span className="text-sm text-gray-400">
-              {flashcards.length} card(s)
-            </span>
+            <div className="flex items-center gap-2.5 ml-auto">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                <input
+                  type="text"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Buscar card..."
+                  className="h-8 w-36 sm:w-44 rounded-lg border border-white/10 bg-[#1a1a2e] pl-8 pr-2.5 text-xs text-white placeholder:text-gray-500 outline-none focus:border-[#FBCB4E]"
+                />
+              </div>
+              <span className="text-xs text-gray-400 whitespace-nowrap">
+                {flashcards.length} card(s)
+              </span>
+            </div>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-500/20 border border-red-500 rounded-lg text-red-300 text-sm">
+            <div className="mb-3 p-3 bg-red-500/20 border border-red-500 rounded-lg text-red-300 text-sm shrink-0">
               {error}
             </div>
           )}
+
+          <div className="flex-1 overflow-y-auto scrollbar-custom pr-1">
 
           {loading ? (
             <div className="text-center py-8">
@@ -432,102 +445,118 @@ const FlashcardsPage = () => {
             </div>
           ) : flashcards.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {flashcards.map((flashcard) => (
-                <div
-                  key={flashcard.id}
-                  className={`p-4 rounded-xl bg-[#1a1a2e] shadow-md transition-all duration-300 hover:translate-y-[-4px] hover:shadow-lg border-l-4 border-[#FBCB4E] cursor-pointer group ${
-                    flippedCards.has(flashcard.id) ? "bg-[#2A2438]" : ""
-                  }`}
-                  onClick={() => handleCardClick(flashcard)}
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <h4 className="text-lg font-semibold text-[#FBCB4E] m-0 flex-1">
-                      {flashcard.titulo}
-                    </h4>
-                    <span className="text-xs text-gray-400 bg-gray-700/50 px-2 py-1 rounded">
-                      {flashcard.data}
-                    </span>
-                  </div>
-
-                  <div className="conteudo-card mb-4 min-h-[60px]">
+              {flashcards
+                .filter((fc) => {
+                  const q = busca.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    fc.titulo?.toLowerCase().includes(q) ||
+                    fc.frente?.toLowerCase().includes(q) ||
+                    fc.verso?.toLowerCase().includes(q)
+                  );
+                })
+                .map((flashcard) => {
+                  const isFlipped = flippedCards.has(flashcard.id);
+                  return (
                     <div
-                      className={`transition-all duration-300 ${
-                        flippedCards.has(flashcard.id)
-                          ? "opacity-0 h-0"
-                          : "opacity-100"
+                      key={flashcard.id}
+                      className={`p-4 rounded-xl bg-[#1a1a2e] shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-lg border-l-4 border-[#FBCB4E] cursor-pointer group ${
+                        isFlipped ? "bg-[#2A2438]" : ""
                       }`}
+                      onClick={() => handleCardClick(flashcard)}
                     >
-                      <p className="text-gray-300 text-sm m-0 line-clamp-3">
-                        {flashcard.frente}
-                      </p>
-                    </div>
-                    <div
-                      className={`transition-all duration-300 ${
-                        flippedCards.has(flashcard.id)
-                          ? "opacity-100"
-                          : "opacity-0 h-0"
-                      }`}
-                    >
-                      <p className="text-gray-300 text-sm m-0 line-clamp-3">
-                        {flashcard.verso}
-                      </p>
-                    </div>
-                  </div>
+                      <div className="flex justify-between items-start mb-3">
+                        <h4 className="text-lg font-semibold text-[#FBCB4E] m-0 flex-1">
+                          {flashcard.titulo}
+                        </h4>
+                        <span className="text-xs text-gray-400 bg-gray-700/50 px-2 py-1 rounded">
+                          {flashcard.data}
+                        </span>
+                      </div>
 
-                  <div className="flex justify-between items-center">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleFlip(flashcard.id, e);
-                      }}
-                      className="text-blue-400 hover:text-blue-300 transition-colors duration-200 p-2 text-sm flex items-center gap-1"
-                      title={
-                        flippedCards.has(flashcard.id)
-                          ? "Mostrar frente"
-                          : "Mostrar verso"
-                      }
-                    >
-                      🔄 {flippedCards.has(flashcard.id) ? "Frente" : "Verso"}
-                    </button>
+                      {/* Flip 3D */}
+                      <div className="mb-4 h-[72px] flip-scene">
+                        <div
+                          className={`flip-card-inner ${
+                            isFlipped ? "is-flipped" : ""
+                          }`}
+                        >
+                          <div className="flip-face">
+                            <p className="text-gray-300 text-sm m-0 line-clamp-3">
+                              {flashcard.frente}
+                            </p>
+                          </div>
+                          <div className="flip-face flip-face-back">
+                            <p className="text-white text-sm m-0 line-clamp-3">
+                              {flashcard.verso}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
 
-                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleEditClick(flashcard);
-                        }}
-                        className="text-blue-400 hover:text-blue-300 transition-colors duration-200 p-2"
-                        title="Editar flashcard"
-                      >
-                        ✏️
-                      </button>
+                      <div className="flex justify-between items-center">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFlip(flashcard.id, e);
+                          }}
+                          className="text-blue-400 hover:text-blue-300 transition-colors duration-200 p-2 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                          title={
+                            isFlipped ? "Mostrar frente" : "Mostrar verso"
+                          }
+                        >
+                          <RefreshCw
+                            className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                              isFlipped ? "rotate-180" : ""
+                            }`}
+                          />
+                          <span>{isFlipped ? "Frente" : "Verso"}</span>
+                        </button>
 
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteFlashcard(flashcard.id);
-                        }}
-                        className="text-red-400 hover:text-red-300 transition-colors duration-200 p-2"
-                        title="Excluir flashcard"
-                      >
-                        🗑️
-                      </button>
+                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEditClick(flashcard);
+                            }}
+                            className="text-blue-400 hover:bg-blue-500/15 hover:text-blue-300 rounded-lg transition-colors duration-200 p-2 cursor-pointer"
+                            title="Editar flashcard"
+                            aria-label="Editar flashcard"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteFlashcard(flashcard.id);
+                            }}
+                            className="text-red-400 hover:bg-red-500/15 hover:text-red-300 rounded-lg transition-colors duration-200 p-2 cursor-pointer"
+                            title="Excluir flashcard"
+                            aria-label="Excluir flashcard"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              ))}
+                  );
+                })}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <div className="text-6xl mb-4">🃏</div>
-              <p className="text-gray-400 text-lg">
+            <div className="text-center py-10 flex flex-col items-center">
+              <div className="w-16 h-16 rounded-2xl bg-[#9B5DE5]/15 border border-[#9B5DE5]/30 flex items-center justify-center mb-4 text-[#C084FC]">
+                <Layers className="w-8 h-8" />
+              </div>
+              <p className="text-gray-300 text-lg font-medium">
                 Nenhum flashcard encontrado.
               </p>
-              <p className="text-gray-500 text-sm mt-2">
-                Preencha o formulário ao lado para criar seu primeiro flashcard!
+              <p className="text-gray-500 text-sm mt-1">
+                Preencha o formulário ao lado para criar seu primeiro flashcard.
               </p>
             </div>
           )}
+          </div>
         </div>
 
         {/* MODAL DE CRIAÇÃO */}

@@ -1,5 +1,15 @@
 // pages/Agenda/AgendaPage.jsx
 import React, { useState, useEffect } from "react";
+import {
+  FileText,
+  MapPin,
+  Pencil,
+  Trash2,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContexts";
 import { EventoApi } from "../../services/EventoApi.js";
 import { demoStorage } from "../../services/demoStorage";
@@ -121,11 +131,11 @@ const AgendaPage = () => {
                   .map(
                     (e) =>
                       `• ${e.titleEvent}${
-                        e.localEvento ? `\n  📍 ${e.localEvento}` : ""
+                        e.localEvento ? `\n  Local: ${e.localEvento}` : ""
                       }`
                   )
                   .join("\n\n")}`
-              : `✨ Clique para adicionar evento`
+              : `Clique para adicionar evento`
           }
         >
           {i}
@@ -386,88 +396,82 @@ const AgendaPage = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen w-full">
-      <main className="flex flex-col lg:flex-row justify-center items-start min-h-[90vh] lg:h-[90vh] p-4 lg:p-8 gap-8 w-full max-w-7xl mx-auto">
+    <div className="flex justify-center items-center min-h-[calc(100vh-72px)] lg:h-[calc(100vh-72px)] lg:overflow-hidden w-full bg-[#0A0819]">
+      <main className="flex flex-col lg:flex-row justify-center items-stretch h-full p-3 sm:p-4 lg:p-5 gap-5 w-full max-w-7xl mx-auto">
         {/* CALENDÁRIO */}
-        <div className="w-full max-w-sm sm:max-w-md lg:w-[480px] bg-[#292535] rounded-2xl shadow-xl overflow-hidden p-6">
-          <div className="flex justify-between items-center py-2 mb-4">
-            <button
-              onClick={handlePrevMonth}
-              className="bg-transparent border-none cursor-pointer p-2 rounded-full transition-all duration-300 hover:bg-[#FBCB4E]/20"
-            >
-              <img
-                src="IconesSVG/setaAgendaE.svg"
-                alt="Mês Anterior"
-                className="w-6 h-6 invert sepia-[30%] saturate-[1000%] hue-rotate-[340deg] brightness-[105%] contrast-[95%]"
-              />
-            </button>
+        <div className="w-full max-w-sm sm:max-w-md lg:w-[410px] shrink-0 mx-auto lg:mx-0 bg-[#292535] border border-[#7763B3]/25 rounded-3xl shadow-xl overflow-hidden p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex justify-between items-center py-1 mb-2">
+              <button
+                onClick={handlePrevMonth}
+                aria-label="Mês anterior"
+                className="bg-[#1a1a2e] border border-white/10 cursor-pointer p-2 rounded-xl text-[#FBCB4E] transition-all duration-200 hover:bg-[#FBCB4E]/20"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
 
-            <span className="text-[#FBCB4E] text-2xl flex items-baseline gap-2">
-              <span className="text-3xl font-bold capitalize">
-                {currentDate.toLocaleDateString("pt-BR", { month: "long" })}
+              <span className="text-[#FBCB4E] text-lg flex items-baseline gap-2">
+                <span className="text-xl font-bold capitalize">
+                  {currentDate.toLocaleDateString("pt-BR", { month: "long" })}
+                </span>
+                <span className="text-base opacity-80">
+                  {currentDate.getFullYear()}
+                </span>
               </span>
-              <span className="text-xl opacity-80">
-                {currentDate.getFullYear()}
-              </span>
-            </span>
 
-            <button
-              onClick={handleNextMonth}
-              className="bg-transparent border-none cursor-pointer p-2 rounded-full transition-all duration-300 hover:bg-[#FBCB4E]/20"
-            >
-              <img
-                src="IconesSVG/setaAgendaD.svg"
-                alt="Próximo Mês"
-                className="w-6 h-6 invert sepia-[30%] saturate-[1000%] hue-rotate-[340deg] brightness-[105%] contrast-[95%]"
-              />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-7 text-center mb-2">
-            {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map(
-              (day, index) => (
-                <div
-                  key={day}
-                  className={`font-semibold p-2 text-base uppercase ${
-                    index === 0 ? "text-red-500" : "text-[#FBCB4E]"
-                  }`}
-                >
-                  {day}
-                </div>
-              )
-            )}
-          </div>
-
-          <div className="grid grid-cols-7 gap-2">{renderCalendar()}</div>
-
-          {selectedDate && (
-            <div className="mt-4 p-3 bg-[#1a1a2e] rounded-lg border-l-4 border-[#FBCB4E]">
-              <p className="text-sm text-[#FBCB4E] mb-1">Data selecionada:</p>
-              <p className="text-white font-semibold">
-                {formatDateForDisplay(selectedDate)}
-              </p>
+              <button
+                onClick={handleNextMonth}
+                aria-label="Próximo mês"
+                className="bg-[#1a1a2e] border border-white/10 cursor-pointer p-2 rounded-xl text-[#FBCB4E] transition-all duration-200 hover:bg-[#FBCB4E]/20"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
-          )}
 
-          <div className="mt-6 text-center">
+            <div className="grid grid-cols-7 text-center mb-1">
+              {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map(
+                (day, index) => (
+                  <div
+                    key={day}
+                    className={`font-semibold p-1 text-xs uppercase ${
+                      index === 0 ? "text-red-500" : "text-[#FBCB4E]"
+                    }`}
+                  >
+                    {day}
+                  </div>
+                )
+              )}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">{renderCalendar()}</div>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-3 pt-3 border-t border-white/10">
+            {selectedDate ? (
+              <div className="flex-1 min-w-0 p-2.5 bg-[#1a1a2e] rounded-lg border-l-4 border-[#FBCB4E]">
+                <p className="text-[11px] text-[#FBCB4E]">Data selecionada:</p>
+                <p className="text-xs text-white font-semibold truncate capitalize">
+                  {formatDateForDisplay(selectedDate)}
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-gray-400">Selecione uma data</p>
+            )}
+
             <button
-              className="w-16 h-16 rounded-full border-none bg-[#FBCB4E] text-[#292535] text-4xl font-normal cursor-pointer transition-all duration-300 flex items-center justify-center shadow-lg hover:bg-[#ffd86e] hover:scale-105 hover:shadow-xl"
+              className="w-12 h-12 shrink-0 rounded-2xl border-none bg-[#FBCB4E] text-[#292535] cursor-pointer transition-all duration-200 flex items-center justify-center shadow-lg hover:bg-[#ffd86e] hover:scale-105 hover:shadow-xl"
               onClick={handleAddButtonClick}
               title="Adicionar evento na data selecionada"
+              aria-label="Adicionar evento"
             >
-              +
+              <Plus className="w-6 h-6 stroke-[2.5]" />
             </button>
-            <p className="text-xs text-gray-400 mt-2">
-              {selectedDate
-                ? "Adicionar à data selecionada"
-                : "Adicionar evento"}
-            </p>
           </div>
         </div>
 
         {/* LISTA DE EVENTOS */}
-        <div className="flex-1 w-full max-w-sm sm:max-w-md lg:max-w-none p-6 rounded-2xl bg-[#292535] shadow-xl max-h-[600px] overflow-y-auto">
-          <div className="flex justify-between items-center mb-6 pb-2 border-b-2 border-[#FBCB4E]">
+        <div className="flex-1 w-full max-w-sm sm:max-w-md lg:max-w-none mx-auto lg:mx-0 p-5 rounded-3xl border border-[#7763B3]/25 bg-[#292535] shadow-xl flex flex-col min-h-0 overflow-hidden">
+          <div className="flex justify-between items-center mb-4 pb-2 border-b-2 border-[#FBCB4E] shrink-0">
             <h3 className="text-xl font-semibold text-[#FBCB4E] m-0">
               Meus Eventos
             </h3>
@@ -477,10 +481,12 @@ const AgendaPage = () => {
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-500/20 border border-red-500 rounded-lg text-red-300 text-sm">
+            <div className="mb-3 p-3 bg-red-500/20 border border-red-500 rounded-lg text-red-300 text-sm shrink-0">
               {error}
             </div>
           )}
+
+          <div className="flex-1 overflow-y-auto scrollbar-custom pr-1">
 
           {loading ? (
             <div className="text-center py-8">
@@ -505,32 +511,41 @@ const AgendaPage = () => {
                           {event.titleEvent}
                         </h4>
                         {event.descriptionEvent && (
-                          <p className="text-gray-300 text-sm m-0 mb-2 bg-blue-500/20 p-2 rounded break-words whitespace-normal overflow-hidden">
-                            📝 <strong>Descrição:</strong>{" "}
-                            {event.descriptionEvent}
+                          <p className="text-gray-300 text-sm m-0 mb-2 bg-blue-500/15 border border-blue-500/20 px-2.5 py-2 rounded-lg flex items-start gap-2 break-words whitespace-normal overflow-hidden">
+                            <FileText className="w-4 h-4 text-blue-300 shrink-0 mt-0.5" />
+                            <span>
+                              <strong>Descrição:</strong> {event.descriptionEvent}
+                            </span>
                           </p>
                         )}
                         {event.localEvento && (
-                          <p className="text-gray-400 text-xs m-0 flex items-center gap-1 bg-green-500/20 p-2 rounded break-words">
-                            📍 <strong>Local:</strong> {event.localEvento}
+                          <p className="text-gray-300 text-xs m-0 flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/20 px-2.5 py-2 rounded-lg break-words">
+                            <MapPin className="w-4 h-4 text-emerald-300 shrink-0" />
+                            <span>
+                              <strong>Local:</strong> {event.localEvento}
+                            </span>
                           </p>
                         )}
                       </div>
-                      <button
-                        onClick={() => handleEditClick(event)}
-                        className="text-blue-400 hover:text-blue-300 transition-colors duration-200 p-2"
-                        title="Editar evento"
-                      >
-                        ✏️
-                      </button>
+                      <div className="flex items-center gap-1 ml-2 shrink-0">
+                        <button
+                          onClick={() => handleEditClick(event)}
+                          className="text-blue-400 hover:bg-blue-500/15 hover:text-blue-300 rounded-lg transition-colors duration-200 p-2 cursor-pointer"
+                          title="Editar evento"
+                          aria-label="Editar evento"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
 
-                      <button
-                        onClick={() => handleDeleteEvent(event.id)}
-                        className="text-red-400 hover:text-red-300 transition-colors duration-200 ml-2 p-2"
-                        title="Excluir evento"
-                      >
-                        🗑️
-                      </button>
+                        <button
+                          onClick={() => handleDeleteEvent(event.id)}
+                          className="text-red-400 hover:bg-red-500/15 hover:text-red-300 rounded-lg transition-colors duration-200 p-2 cursor-pointer"
+                          title="Excluir evento"
+                          aria-label="Excluir evento"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                     {event.isCompleted && (
                       <span className="inline-block mt-2 px-2 py-1 bg-green-500/20 text-green-300 text-xs rounded">
@@ -541,15 +556,18 @@ const AgendaPage = () => {
                 ))}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <div className="text-6xl mb-4">📅</div>
-              <p className="text-gray-400 text-lg">Nenhum evento encontrado.</p>
-              <p className="text-gray-500 text-sm mt-2">
+            <div className="text-center py-10 flex flex-col items-center">
+              <div className="w-16 h-16 rounded-2xl bg-[#FBCB4E]/15 border border-[#FBCB4E]/30 flex items-center justify-center mb-4 text-[#FBCB4E]">
+                <CalendarDays className="w-8 h-8" />
+              </div>
+              <p className="text-gray-300 text-lg font-medium">Nenhum evento encontrado.</p>
+              <p className="text-gray-500 text-sm mt-1">
                 Selecione uma data e clique no "+" para adicionar seu primeiro
-                evento!
+                evento.
               </p>
             </div>
           )}
+          </div>
         </div>
 
         {/* MODAL DE NOVO EVENTO */}
