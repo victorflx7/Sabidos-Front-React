@@ -66,7 +66,6 @@ export function AppRoutes() {
           }
         />
       </Routes>
-      <Footer />
     </>
   );
 }

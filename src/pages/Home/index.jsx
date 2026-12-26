@@ -1,151 +1,322 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-export default function Home() {
+export default function LandingPage() {
   return (
-    <div className="flex justify-between items-center h-screen bg-[#060423] text-white overflow-hidden font-['Inter']">
-      {/* BLOCO ESQUERDA */}
-      <div className="flex flex-col justify-center items-center gap-6 w-[650px] h-[650px]">
-        <img src="frame2.svg" alt="Logo" className="w-100 h-auto" />
-        <p className="text-center text-3xl font-semibold">
-          Organize seus estudos <br /> de forma{" "}
-          <span className="underline text-[#EA6A69]">fácil</span>
-        </p>
+    <div className="min-h-screen bg-[#0A0819] text-white relative overflow-hidden flex flex-col font-sans">
+      {/* Glows de fundo (sutil, igual ao mockup) */}
+      <div className="pointer-events-none absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-[#3B2868]/25 blur-[120px]" />
+      <div className="pointer-events-none absolute top-1/4 right-[-8%] h-[520px] w-[520px] rounded-full bg-[#9B5DE5]/20 blur-[130px]" />
+      <div className="pointer-events-none absolute bottom-10 right-1/4 h-[360px] w-[360px] rounded-full bg-[#FF5E62]/15 blur-[110px]" />
 
-        <Link to="/cadastro">
-          <div
-            className="
-              p-[3px] w-[350px] h-[60px] rounded-lg relative overflow-hidden
-              bg-gradient-to-r from-[#D6343B] via-[#7D63AC] to-[#1499E2]
-              transform transition-all duration-300 hover:scale-[1.03]
-            "
-          >
-
-            <span
-              className="
-                flex items-center justify-center 
-                w-full h-full bg-[#060423] text-white font-bold text-xl rounded-[calc(0.5rem-3px)]
-                p-2 transition-all duration-300
-              "
-            >
-              Começar
+      {/* NAVBAR */}
+      <header className="relative z-20 w-full border-b border-white/10 bg-[#0D0A1E]/75 backdrop-blur-md">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-6">
+          {/* Logo + texto alinhados no centro vertical */}
+          <Link to="/" className="flex items-center gap-3 shrink-0">
+            <img
+              src="/sabidos_logo_maior.svg"
+              alt="Sabidos²"
+              className="h-14 w-14 object-contain shrink-0 -translate-y-1"
+            />
+            <span className="inline-flex items-center text-2xl font-normal tracking-tight leading-none select-none">
+              <span className="bg-clip-text text-transparent bg-[linear-gradient(90deg,#A34A57_0%,#85617D_24%,#2B88A9_54%,#435782_76%,#9A576A_92%,#7E5875_100%)]">
+                SabidoS
+              </span>
+              <sup className="text-[0.55em] leading-none text-[#E8D568] ml-0.5 -top-[0.35em]">
+                2
+              </sup>
             </span>
+          </Link>
 
+          {/* Ações direita */}
+          <div className="flex items-center gap-3">
+            <Link
+              to="/login"
+              className="rounded-full border border-white/25 px-5 py-2 text-sm font-semibold text-white hover:bg-white/10 transition-all"
+            >
+              Entrar
+            </Link>
+
+            {/* Começar Grátis com fundo sólido visível + borda gradiente */}
+            <Link
+              to="/cadastro"
+              className="hidden sm:inline-flex rounded-full p-[2.5px] bg-gradient-to-r from-[#FF5E62] via-[#9B5DE5] to-[#00B8F4] transition-all hover:brightness-110"
+            >
+              <span className="rounded-full bg-[#241D42] hover:bg-[#2F2656] px-5 py-2 text-sm font-semibold text-white transition-colors">
+                Começar Grátis
+              </span>
+            </Link>
           </div>
-        </Link>
-        {/* FIM DO BOTÃO REFINADO */}
+        </div>
+      </header>
 
-        <Link
-          to="/login"
-          className="underline text-[#FBCB4E] font-bold hover:text-[#FB904E] text-base visited:text-[#FBCB4E] transition-colors duration-200"
-        >
-          Já tem uma conta? Entre !
-        </Link>
-      </div>
+      {/* HERO */}
+      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col lg:flex-row items-center justify-center gap-20 lg:gap-28 px-6 py-14 lg:py-20">
+        {/* COLUNA ESQUERDA */}
+        <div className="w-full max-w-xl text-center space-y-7">
+          <h1 className="relative inline-block text-4xl sm:text-5xl lg:text-[58px] font-bold leading-[1.12] tracking-tight">
+  {/* Detalhe de 3 linhas (burst) espaçadas e sincronizadas em um eixo radial */}
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 60 60"
+    fill="none"
+    className="pointer-events-none absolute -top-7 -left-8 sm:-top-9 sm:-left-10 h-11 w-11 sm:h-14 sm:w-14 translate-y-3 -translate-x-2"
+  >
+    {/* Cima (-90°) */}
+    <path
+      d="M50 28 L50 10"
+      stroke="#FF6B6B"
+      strokeWidth="6"
+      strokeLinecap="round"
+    />
+    {/* Diagonal (-135°, levemente maior para equilibrar o arco) */}
+    <path
+      d="M34.4 34.4 L18.9 18.9"
+      stroke="#FBCB4E"
+      strokeWidth="6"
+      strokeLinecap="round"
+    />
+    {/* Esquerda (-180°) */}
+    <path
+      d="M28 50 L10 50"
+      stroke="#38BDF8"
+      strokeWidth="6"
+      strokeLinecap="round"
+    />
+  </svg>
 
-      {/* BLOCO DIREITA / CARROSSEL */}
-      <section
-        className="h-screen overflow-hidden snap-y snap-mandatory relative w-[650px]"
-      >
-        <div
-          className="animate-[slide_12s_infinite] flex flex-col items-center justify-start"
-          style={{
-            height: "500vh",
-          }}
-        >
-          {/* Seção 1 */}
-          <div className="flex flex-col justify-center items-center h-screen snap-start">
-            <p className="text-[#8395ED] text-2xl font-semibold mb-3">
-              Trabalhe de qualquer lugar
-            </p>
-            <div className="flex items-center gap-10">
-              <img src="logo2.svg" alt="logo" className="w-36 h-auto mt-6" />
-              <p className="text-xl text-white">
-                Mantenha as informações <br />
-                importantes à mão; suas <br />
-                notas sincronizam <br />
-                automaticamente em todos <br />
-                os seus dispositivos.
-              </p>
+  Organize seus estudos
+  <br />
+  de forma{" "}
+  <span className="bg-gradient-to-r from-[#FF6B6B] via-[#FF8E72] to-[#FFC857] bg-clip-text text-transparent">
+    fácil.
+  </span>
+</h1>
+          <p className="text-base sm:text-lg text-gray-300/90 leading-relaxed max-w-lg mx-auto text-center">
+            Uma plataforma inteligente para gerenciar seu tempo, flashcards,
+            resumos e aumentar seu rendimento com o <br />
+            método Pomodoro.
+          </p>
+
+          {/* Botão CTA Principal */}
+          <div className="flex flex-col items-center gap-5 pt-2">
+            <div className="relative w-full max-w-md group">
+              <div className="pointer-events-none absolute -inset-1 rounded-full bg-gradient-to-r from-[#FF5E62] via-[#9B5DE5] to-[#00B8F4] opacity-45 blur-md group-hover:opacity-70 transition-opacity" />
+
+              <div className="relative rounded-full p-[2px] bg-gradient-to-r from-[#FF5E62] via-[#A855F7] to-[#00B8F4]">
+                <Link
+                  to="/login"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF5E62] via-[#9B5DE5] to-[#00B4D8] py-4 px-8 text-lg font-bold text-white shadow-lg transition-transform duration-200 group-hover:scale-[1.01] active:scale-[0.99]"
+                >
+                  <span className="font-semibold">Começar</span>
+                  <span
+                    aria-hidden="true"
+                    className="transition-transform group-hover:translate-x-1"
+                  >
+                    →
+                  </span>
+                </Link>
+              </div>
+            </div>
+
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FBCB4E] underline underline-offset-4 hover:text-yellow-300 transition-colors"
+            >
+              <span>Já tem uma conta? Entre!</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* COLUNA DIREITA (Preview no meio-termo ideal) */}
+        <div className="relative w-full max-w-lg lg:max-w-[505px] flex flex-col items-center">
+          {/* Órbita decorativa SVG */}
+          <svg
+            className="pointer-events-none hidden sm:block absolute -top-10 -right-12 h-44 w-44 opacity-45"
+            viewBox="0 0 200 200"
+            fill="none"
+          >
+            <ellipse
+              cx="100"
+              cy="100"
+              rx="85"
+              ry="32"
+              transform="rotate(-28 100 100)"
+              stroke="url(#orbitGrad1)"
+              strokeWidth="1.5"
+            />
+            <ellipse
+              cx="100"
+              cy="100"
+              rx="75"
+              ry="28"
+              transform="rotate(35 100 100)"
+              stroke="url(#orbitGrad2)"
+              strokeWidth="1.5"
+            />
+            <defs>
+              <linearGradient id="orbitGrad1" x1="0" y1="0" x2="200" y2="200">
+                <stop stopColor="#FF5E62" />
+                <stop offset="1" stopColor="#00B4D8" />
+              </linearGradient>
+              <linearGradient id="orbitGrad2" x1="200" y1="0" x2="0" y2="200">
+                <stop stopColor="#C084FC" />
+                <stop offset="1" stopColor="#FF5E62" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <span className="pointer-events-none absolute -top-5 left-1/3 text-[#A855F7] text-2xl animate-pulse">
+            ✦
+          </span>
+          <span className="pointer-events-none absolute bottom-16 -left-6 text-[#FBCB4E] text-2xl">
+            ✦
+          </span>
+
+          {/* Container principal no meio-termo (#292535) */}
+          <div className="relative w-full rounded-2xl border border-[#7763B3]/35 bg-[#292535]/90 p-4 sm:p-5 shadow-2xl backdrop-blur-xl space-y-3.5">
+            {/* LINHA SUPERIOR: POMODORO + AGENDA */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* MINI CARD POMODORO */}
+              <div className="rounded-xl bg-[#1A1A2E] border border-[#7763B3]/30 p-3.5 flex flex-col items-center justify-center">
+                <div className="w-full flex items-center justify-between text-xs font-semibold text-[#FBCB4E] mb-1.5">
+                  <span>Pomodoro</span>
+                  <span className="text-gray-400 font-normal">Ciclo 1/3</span>
+                </div>
+
+                <svg width="126" height="126" viewBox="0 0 130 130">
+                  <g transform="translate(65, 65)">
+                    <circle cx="0" cy="0" r="45" fill="#C52333" />
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="55"
+                      fill="none"
+                      stroke="#ECB5B9"
+                      strokeWidth="7"
+                      strokeDasharray="345.6"
+                      strokeDashoffset="-86"
+                      strokeLinecap="round"
+                      transform="rotate(-90)"
+                    />
+                    <text
+                      className="fill-white font-bold text-[16px]"
+                      y="-10"
+                      textAnchor="middle"
+                    >
+                      25:00
+                    </text>
+                    <text className="text-[26px]" y="24" textAnchor="middle">
+                      🍅
+                    </text>
+                  </g>
+                </svg>
+              </div>
+
+              {/* MINI CARD AGENDA */}
+              <div className="rounded-xl bg-[#1A1A2E] border border-white/10 p-3.5 flex flex-col justify-between gap-2.5">
+                <div className="flex items-center justify-between pb-1 border-b border-[#FBCB4E]/60">
+                  <span className="text-xs font-semibold text-[#FBCB4E]">
+                    Meus Eventos
+                  </span>
+                  <span className="text-[10px] text-gray-400">2 evento(s)</span>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="rounded-lg bg-[#292535] border-l-4 border-[#FBCB4E] px-2.5 py-2">
+                    <span className="block text-[10px] font-medium text-[#FBCB4E]">
+                      26/12/2026, 14:30
+                    </span>
+                    <p className="text-xs font-bold text-white truncate">
+                      Revisão de Cálculo
+                    </p>
+                    <div className="mt-1 space-y-1">
+                      <p className="text-[10px] text-blue-200 bg-blue-500/20 px-2 py-0.5 rounded truncate">
+                        📝 Cap. 4 e exercícios
+                      </p>
+                      <p className="text-[10px] text-emerald-200 bg-green-500/20 px-2 py-0.5 rounded truncate">
+                        📍 Biblioteca
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg bg-[#292535] border-l-4 border-[#FBCB4E] px-2.5 py-2">
+                    <span className="block text-[10px] font-medium text-[#FBCB4E]">
+                      28/12/2026, 19:00
+                    </span>
+                    <p className="text-xs font-bold text-white truncate">
+                      Simulado Geral
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* LINHA INFERIOR: FLASHCARDS */}
+            <div className="rounded-xl bg-[#1A1A2E] border border-white/10 p-3.5">
+              <div className="flex items-center justify-between pb-1 mb-2.5 border-b border-[#FBCB4E]/60">
+                <span className="text-xs font-semibold text-[#FBCB4E]">
+                  Meus Flashcards
+                </span>
+                <span className="text-[10px] text-gray-400">2 card(s)</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl bg-[#292535] border-l-4 border-[#FBCB4E] p-3 flex flex-col justify-between gap-2">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <p className="text-xs font-semibold text-[#FBCB4E] leading-snug">
+                      Fórmula de Bhaskara
+                    </p>
+                    <span className="shrink-0 text-[10px] text-gray-300 bg-white/10 px-1.5 py-0.5 rounded">
+                      25/12
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-300 line-clamp-2">
+                    Qual a fórmula para encontrar as raízes de uma equação do 2º
+                    grau?
+                  </p>
+                  <span className="text-[10px] font-medium text-blue-400">
+                    🔄 Verso
+                  </span>
+                </div>
+
+                <div className="rounded-xl bg-[#292535] border-l-4 border-[#FBCB4E] p-3 flex flex-col justify-between gap-2">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <p className="text-xs font-semibold text-[#FBCB4E] leading-snug">
+                      Repetição espaçada
+                    </p>
+                    <span className="shrink-0 text-[10px] text-gray-300 bg-white/10 px-1.5 py-0.5 rounded">
+                      26/12
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-300 line-clamp-2">
+                    O que é repetição espaçada e por que ela melhora a retenção?
+                  </p>
+                  <span className="text-[10px] font-medium text-blue-400">
+                    🔄 Verso
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Seção 2 */}
-          <div className="flex flex-col justify-center items-center h-screen snap-start">
-            <p className="text-[#8395ED] text-2xl font-semibold mb-3">
-              Faça tudo de forma <br /> interativa e gratuita
-            </p>
-            <div className="flex items-center gap-10">
-              <img src="lamp.svg" alt="lamp" className="w-36 h-auto mt-6" />
-              <p className="text-xl text-white">
-                Tenha suas anotações <br />
-                salvas com o melhor website <br />
-                de anotações do mercado
-              </p>
+          {/* Legenda abaixo do card */}
+          <div className="mt-5 flex items-center gap-3 text-left max-w-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-lg">
+              ✏️
             </div>
-          </div>
-
-          {/* Seção 3 */}
-          <div className="flex flex-col justify-center items-center h-screen snap-start">
-            <p className="text-[#8395ED] text-2xl font-semibold mb-3">
-              Eficiência é nosso objetivo
-            </p>
-            <div className="flex items-center gap-10">
-              <img src="pencil.svg" alt="pencil" className="w-28 h-auto mt-6" />
-              <p className="text-xl text-white">
-                Nosso website contém <br />
-                diversos métodos de estudos <br />
-                com muita eficiência
+            <div>
+              <p className="text-sm font-semibold text-white">
+                Vários métodos de estudo em um só lugar
               </p>
-            </div>
-          </div>
-
-          {/* Seção 4 */}
-          <div className="flex flex-col justify-center items-center h-screen snap-start">
-            <p className="text-[#8395ED] text-2xl font-semibold mb-3">
-              Veloz para melhor <br /> experiência do usuário
-            </p>
-            <div className="flex items-center gap-10">
-              <img src="rocket.svg" alt="rocket" className="w-36 h-auto mt-6" />
-              <p className="text-xl text-white">
-                O Sabidos² é um website com <br />
-                muita velocidade para suas <br />
-                anotações e estudos
-              </p>
-            </div>
-          </div>
-
-          {/* Seção 5 */}
-          <div className="flex flex-col justify-center items-center h-screen snap-start">
-            <p className="text-[#8395ED] text-2xl font-semibold mb-3">
-              Gratuidade para todos
-            </p>
-            <div className="flex items-center gap-10">
-              <img src="cash.svg" alt="cash" className="w-36 h-auto mt-6" />
-              <p className="text-xl text-white">
-                Você pode usar todos os <br />
-                recursos aqui sem se preocupar <br />
-                com valores, pois todos os <br />
-                recursos são gratuitos !
+              <p className="text-xs text-gray-400">
+                Pomodoro • Flashcards • Agenda • Resumos
               </p>
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Animação personalizada do carrossel (mantida) */}
-      <style>
-        {`
-          @keyframes slide {
-            0%, 15% { transform: translateY(0); }
-            20%, 35% { transform: translateY(-100vh); }
-            40%, 55% { transform: translateY(-200vh); }
-            60%, 75% { transform: translateY(-300vh); }
-            80%, 95% { transform: translateY(-400vh); }
-            100% { transform: translateY(0); }
-          }
-        `}
-      </style>
+      </main>
     </div>
   );
 }
