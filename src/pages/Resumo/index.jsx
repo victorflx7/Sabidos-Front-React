@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
+import { Mic, MicOff, Lightbulb, FileText, Search } from "lucide-react";
 import { useAuth } from "../../context/AuthContexts";
+import { useToast } from "../../context/ToastContext";
 import { demoStorage } from "../../services/demoStorage";
 import { db } from "../../firebase/FirebaseConfig";
 import {
@@ -17,6 +19,8 @@ import { getAuth } from "firebase/auth";
 const ResumoPage = () => {
   const [carregando, setCarregando] = useState(true);
   const { currentUser, backendUser, isDemo } = useAuth();
+  const toast = useToast();
+  const [busca, setBusca] = useState("");
   const auth = getAuth();
   const user = auth.currentUser;
   const userId =
@@ -297,10 +301,10 @@ const ResumoPage = () => {
       const textoCompleto = `${selectedResumo.titulo}\n\n${selectedResumo.descricao}`;
       try {
         await navigator.clipboard.writeText(textoCompleto);
-        alert("Texto copiado para a área de transferência!");
+        toast.success("Resumo copiado para a área de transferência!");
       } catch (err) {
         console.error("Erro ao copiar texto: ", err);
-        alert("Erro ao copiar texto");
+        toast.error("Não foi possível copiar o resumo.");
       }
     }
   };
@@ -325,76 +329,85 @@ const ResumoPage = () => {
   };
 
   return (
-    <div className="min-h-screen text-white p-4 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8 min-h-[600px]">
-          <section className="lg:col-span-2 bg-[#292535] rounded-xl p-6 md:p-8 shadow-2xl border border-[#423E51] flex flex-col h-full">
-            <h2 className="text-2xl font-bold text-[#FBCA4E] mb-6 pb-3 border-b border-gray-600">
+    <div className="min-h-[calc(100vh-72px)] lg:h-[calc(100vh-72px)] lg:overflow-hidden bg-[#0A0819] text-white p-3 sm:p-4 lg:p-5">
+      <div className="max-w-7xl mx-auto h-full">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 h-full min-h-0">
+          <section className="lg:col-span-2 bg-[#292535] rounded-3xl p-5 shadow-2xl border border-[#7763B3]/25 flex flex-col min-h-0 overflow-hidden">
+            <h2 className="text-xl font-bold text-[#FBCA4E] mb-3 pb-2 border-b border-gray-600 shrink-0">
               {editingResumo ? "Editar Resumo" : "Novo Resumo"}
             </h2>
             <form
               onSubmit={editingResumo ? handleSaveEdit : handleSave}
-              className="flex-1 flex flex-col"
+              className="flex-1 flex flex-col min-h-0"
             >
-              <div className="space-y-6 flex-1">
-                <div>
+              <div className="space-y-3 flex-1 flex flex-col min-h-0">
+                <div className="shrink-0">
                   <input
                     type="text"
-                    className="w-full bg-[#1D1B2A] border-2 border-gray-600 rounded-xl px-4 py-3 text-white text-lg placeholder-gray-400 focus:outline-none focus:border-[#FBCA4E] focus:ring-2 focus:ring-[#FBCA4E] focus:ring-opacity-30 transition-all"
+                    className="w-full bg-[#1D1B2A] border-2 border-gray-600 rounded-xl px-4 py-2.5 text-white text-base placeholder-gray-400 focus:outline-none focus:border-[#FBCA4E] focus:ring-2 focus:ring-[#FBCA4E] focus:ring-opacity-30 transition-all"
                     placeholder="Título do resumo"
                     value={resumoTitulo}
                     onChange={(e) => setResumoTitulo(e.target.value)}
                     maxLength={100}
                   />
-                  <div className="flex justify-end mt-1">
-                    <small className="text-pink-200 text-sm">
+                  <div className="flex justify-end mt-0.5">
+                    <small className="text-pink-200 text-xs">
                       {resumoTitulo.length}/100
                     </small>
                   </div>
                 </div>
 
-                <div className="flex-1">
+                <div className="flex-1 min-h-0 flex">
                   <textarea
-                    className="w-full h-full bg-[#1D1B2A] border-2 border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-[#FBCA4E] focus:ring-2 focus:ring-[#FBCA4E] focus:ring-opacity-30 transition-all resize-none min-h-[300px] text-base leading-relaxed"
+                    className="w-full flex-1 bg-[#1D1B2A] border-2 border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-[#FBCA4E] focus:ring-2 focus:ring-[#FBCA4E] focus:ring-opacity-30 transition-all resize-none min-h-[180px] text-sm leading-relaxed scrollbar-custom"
                     placeholder="Digite o conteúdo do resumo aqui..."
                     value={resumoDescricao}
                     onChange={(e) => setResumoDescricao(e.target.value)}
-                    rows={12}
                   />
                 </div>
 
                 {isListening && (
-                  <div className="p-4 bg-[#423E51] rounded-lg">
-                    <strong className="text-white text-sm font-semibold">
+                  <div className="p-3 bg-[#423E51] rounded-lg shrink-0">
+                    <strong className="text-white text-xs font-semibold">
                       Texto ao vivo:
                     </strong>
                     <div
                       id="live-text"
-                      className="mt-2 bg-gray-600 text-gray-200 p-3 rounded min-h-[60px] text-sm"
+                      className="mt-1 bg-gray-600 text-gray-200 p-2 rounded min-h-[40px] text-xs"
                     ></div>
                   </div>
                 )}
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-end items-center mt-6 pt-6 border-t border-gray-600">
+              <div className="flex flex-col sm:flex-row gap-3 justify-end items-center mt-4 pt-3 border-t border-gray-600 shrink-0">
                 <button
                   type="button"
                   onClick={handleMicClick}
-                  className={`w-full sm:w-40 px-6 py-4 rounded-lg font-semibold text-white transition-colors ${
+                  className={`w-full sm:w-36 px-5 py-2.5 rounded-xl font-semibold text-sm text-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer ${
                     isListening
                       ? "bg-red-500 hover:bg-red-600"
                       : "bg-green-500 hover:bg-green-600"
                   }`}
                 >
-                  {isListening ? "Parar 🎤" : "Iniciar 🎤"}
+                  {isListening ? (
+                    <>
+                      <MicOff className="w-4 h-4" />
+                      <span>Parar</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="w-4 h-4" />
+                      <span>Gravar</span>
+                    </>
+                  )}
                 </button>
 
-                <div className="flex gap-3 w-full sm:w-auto">
+                <div className="flex gap-2.5 w-full sm:w-auto">
                   {editingResumo && (
                     <button
                       type="button"
                       onClick={handleCancelEdit}
-                      className="flex-1 sm:flex-none bg-gray-600 text-white px-6 py-4 rounded-lg font-semibold hover:bg-[#423E51] transition-colors"
+                      className="flex-1 sm:flex-none bg-gray-600 text-white px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-[#423E51] transition-colors"
                     >
                       Cancelar
                     </button>
@@ -402,7 +415,7 @@ const ResumoPage = () => {
                   <button
                     type="submit"
                     disabled={!resumoTitulo || !resumoDescricao}
-                    className="flex-1 sm:flex-none bg-[#FBCA4E] text-[#1D1B2A] px-6 py-4 rounded-lg font-semibold hover:bg-[#DE9530] transition-colors disabled:bg-gray-500 disabled:cursor-not-allowed"
+                    className="flex-1 sm:flex-none bg-[#FBCA4E] text-[#1D1B2A] px-5 py-2.5 rounded-lg font-semibold text-sm hover:bg-[#DE9530] transition-colors disabled:bg-gray-500 disabled:cursor-not-allowed"
                   >
                     {editingResumo ? "Atualizar" : "Salvar"} Resumo
                   </button>
@@ -410,48 +423,45 @@ const ResumoPage = () => {
               </div>
             </form>
 
-            <div className="mt-6 p-4 bg-[#1a1a2e] rounded-lg border-l-4 border-[#3085AA]">
-              <h4 className="text-[#3085AA] font-semibold mb-2">
-                💡 Dicas para bons resumos
+            <div className="mt-3 px-4 py-2.5 bg-[#1a1a2e] rounded-xl border-l-4 border-[#3085AA] shrink-0 hidden sm:flex items-center justify-between gap-4">
+              <h4 className="text-[#3085AA] text-xs font-semibold shrink-0 inline-flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5" />
+                Dicas:
               </h4>
-              <ul className="text-xs text-gray-400 space-y-2">
-                <li className="flex items-start gap-2">
-                  <span className="text-[#FBCB4E]">•</span>
-                  <span>Use títulos claros e objetivos</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#FBCB4E]">•</span>
-                  <span>Organize o conteúdo em tópicos</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#FBCB4E]">•</span>
-                  <span>Destaque pontos importantes</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#FBCB4E]">•</span>
-                  <span>Use a gravação por voz para agilizar</span>
-                </li>
-              </ul>
+              <p className="text-xs text-gray-400 truncate">
+                Use títulos claros • Organize em tópicos • Destaque pontos chave • Use a voz para agilizar
+              </p>
             </div>
           </section>
 
-          <aside className="lg:col-span-1 bg-[#292535] rounded-xl p-6 shadow-2xl border border-[#423E51] flex flex-col h-full">
-            <div className="flex justify-between items-center mb-6 pb-3 border-b-2 border-[#FBCA4E]">
-              <h3 className="text-xl font-semibold text-[#FBCA4E] m-0">
+          <aside className="lg:col-span-1 bg-[#292535] rounded-3xl p-5 shadow-2xl border border-[#7763B3]/25 flex flex-col min-h-0 overflow-hidden">
+            <div className="flex justify-between items-center mb-3 pb-2 border-b-2 border-[#FBCA4E] shrink-0">
+              <h3 className="text-lg font-semibold text-[#FBCA4E] m-0">
                 Seus Resumos
               </h3>
-              <span className="text-sm text-gray-400 bg-[#1a1a2e] px-3 py-1 rounded-full">
+              <span className="text-xs text-gray-400 bg-[#1a1a2e] px-2.5 py-1 rounded-full">
                 {resumos.length} {resumos.length === 1 ? "resumo" : "resumos"}
               </span>
             </div>
 
+            <div className="relative mb-3 shrink-0">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+              <input
+                type="text"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar resumo..."
+                className="w-full h-9 rounded-xl border border-white/10 bg-[#1a1a2e] pl-9 pr-3 text-xs text-white placeholder:text-gray-500 outline-none focus:border-[#FBCA4E]"
+              />
+            </div>
+
             {error && (
-              <div className="mb-4 p-3 bg-red-500/20 border border-red-500 rounded-lg text-red-300 text-sm">
+              <div className="mb-3 p-3 bg-red-500/20 border border-red-500 rounded-lg text-red-300 text-sm shrink-0">
                 {error}
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto scrollbar-custom pr-1">
               {loading ? (
                 <div className="text-center py-8">
                   <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#FBCA4E] mb-4"></div>
@@ -460,18 +470,29 @@ const ResumoPage = () => {
                   </p>
                 </div>
               ) : resumos.length === 0 ? (
-                <div className="text-center py-8">
-                  <div className="text-6xl mb-4">📝</div>
-                  <p className="text-gray-400 text-lg mb-2">
+                <div className="text-center py-10 flex flex-col items-center">
+                  <div className="w-16 h-16 rounded-2xl bg-[#FBCB4E]/15 border border-[#FBCB4E]/30 flex items-center justify-center mb-4 text-[#FBCB4E]">
+                    <FileText className="w-8 h-8" />
+                  </div>
+                  <p className="text-gray-300 text-base font-medium mb-1">
                     Nenhum resumo encontrado
                   </p>
-                  <p className="text-gray-500 text-sm">
-                    Comece criando seu primeiro resumo!
+                  <p className="text-gray-500 text-xs">
+                    Comece criando seu primeiro resumo.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {resumos.map((resumo) => (
+                  {resumos
+                    .filter((r) => {
+                      const q = busca.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        r.titulo?.toLowerCase().includes(q) ||
+                        r.descricao?.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((resumo) => (
                     <article
                       key={resumo.id}
                       className="bg-[#423E51] rounded-lg p-4 shadow-lg border-l-4 border-pink-300 hover:border-pink-400 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 cursor-pointer"
